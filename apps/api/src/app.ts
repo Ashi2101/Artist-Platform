@@ -1,0 +1,32 @@
+import "dotenv/config";
+
+import express, { Request, Response } from "express";
+import helmet from "helmet";
+import cors from "cors";
+import authRoutes from "./routes/auth.routes";
+import { errorHandler } from "./middleware/errorHandler";
+
+const app = express();
+
+app.use(helmet());
+app.use(
+  cors({
+    origin: true,
+    credentials: true,
+  }),
+);
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.get("/api/health", (req: Request, res: Response) => {
+  res.json({
+    success: true,
+    message: "API is running",
+  });
+});
+
+app.use("/api/auth", authRoutes);
+
+app.use(errorHandler);
+
+export default app;

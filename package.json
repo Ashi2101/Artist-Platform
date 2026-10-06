@@ -1,0 +1,12 @@
+{
+  "name": "jay-watch",
+  "private": true,
+  "scripts": {
+    "dev:web": "cd apps/web && npm run dev",
+    "dev:api": "cd apps/api && npx tsx src/server.ts",
+    "dev": "cd apps/api && npx tsx src/server.ts",
+    "build:web": "cd apps/web && npm run build",
+    "build:api": "cd apps/api && npx tsc",
+    "build": "npm run build:api && npm run build:web"
+  }
+}

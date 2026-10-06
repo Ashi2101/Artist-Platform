@@ -1,0 +1,341 @@
+enum UserRole {
+  PROFILE_OWNER
+  CUSTOMER
+  ADMIN
+}
+
+// User / Account
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String   @unique
+  password  String // password hash
+  role      UserRole @default(CUSTOMER)
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  profile         Profile? // one-to-one via userId
+  subscriptions   UserSubscription[]
+  payments        PaymentSubmission[]
+  creditLedger    CreditLedger[]
+  profileAccesses ProfileAccess[] // as viewer
+  blogPosts       BlogPost[] // blog posts written by this user
+}
+
+// Profile (profile owner / user)
+model Profile {
+  id          String   @id
+  user        User?    @relation(fields: [userId], references: [id])
+  userId      String?  @unique // optional: allows profiles without registered users for now
+  displayName String
+  slug        String   @unique
+  bio         String?
+  visibility  String   @default("public")
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships - many-to-many through junction models
+  services           ServiceProfile[]
+  expertise          ExpertiseProfile[]
+  awards             Award[]
+  achievements       Achievement[]
+  projects           Project[]
+  media              Media[]
+  profileAccesses    ProfileAccess[] // people who accessed this profile
+  profileConnections ProfileConnection[]
+  protectedContacts  ProtectedContact[]
+  creditLedgers      CreditLedger[]
+}
+
+// Category (master data)
+model Category {
+  id          String   @id
+  name        String
+  slug        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  // Relationships
+  services   Service[]
+  expertises Expertise[]
+}
+
+// Service (master data - what the profile offers)
+model Service {
+  id          String   @id
+  name        String
+  slug        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  // Relationships
+  profiles   ServiceProfile[]
+  categories Category[]
+}
+
+// Expertise (master data - user's expertise areas)
+model Expertise {
+  id          String   @id
+  name        String
+  slug        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  // Relationships
+  profiles   ExpertiseProfile[]
+  categories Category[]
+}
+
+// Profile-Service junction (many-to-many)
+model ServiceProfile {
+  id         String   @id
+  profile    Profile  @relation(fields: [profileId], references: [id])
+  profileId  String
+  service    Service  @relation(fields: [serviceId], references: [id])
+  serviceId  String
+  assignedAt DateTime @default(now())
+
+  @@unique([profileId, serviceId])
+}
+
+// Profile-Expertise junction (many-to-many)
+model ExpertiseProfile {
+id        String   @id @default(cuid())
+  profile     Profile   @relation(fields: [profileId], references: [id])
+  profileId   String
+  expertise   Expertise @relation(fields: [expertiseId], references: [id])
+  expertiseId String
+  assignedAt  DateTime  @default(now())
+
+  @@unique([profileId, expertiseId])
+}
+
+// Location
+model Location {
+  id        String   @id
+  country   String
+  state     String?
+  city      String
+  locality  String?
+  createdAt DateTime @default(now())
+
+  // Relationships
+  profiles ProfileConnection[]
+}
+
+// Profile-Location connection
+model ProfileConnection {
+  id         String   @id
+  profile    Profile  @relation(fields: [profileId], references: [id])
+  profileId  String
+  location   Location @relation(fields: [locationId], references: [id])
+  locationId String
+
+  @@unique([profileId, locationId])
+}
+
+// Awards
+model Award {
+  id          String   @id
+  profile     Profile  @relation(fields: [profileId], references: [id])
+  profileId   String
+  title       String
+  description String?
+  createdAt   DateTime @default(now())
+
+  @@unique([profileId, title])
+}
+
+// Achievements
+model Achievement {
+  id          String   @id
+  profile     Profile  @relation(fields: [profileId], references: [id])
+  profileId   String
+  title       String
+  description String?
+  createdAt   DateTime @default(now())
+
+  @@unique([profileId, title])
+}
+
+// Projects / portfolio work
+model Project {
+  id          String   @id
+  profile     Profile  @relation(fields: [profileId], references: [id])
+  profileId   String
+  title       String
+  description String?
+  link        String? // external link to live project or repo
+  createdAt   DateTime @default(now())
+
+  @@unique([profileId, title])
+}
+
+// Profile media (images, PDFs/documents)
+model Media {
+  id         String   @id
+  profile    Profile  @relation(fields: [profileId], references: [id])
+  profileId  String
+  fileName   String
+  storageKey String // path/key in object storage (NOT binary data)
+  mimeType   String
+  fileSize   Int?
+  category   String? // e.g., "image", "document", "certificate"
+  uploadedAt DateTime @default(now())
+
+  @@unique([profileId, fileName])
+}
+
+// Protected contact information
+model ProtectedContact {
+  id        String   @id
+  profile   Profile  @relation(fields: [profileId], references: [id])
+  profileId String
+  // Protected fields - only visible to authorized viewers
+  phone     String?
+  whatsapp  String?
+  email     String?
+  createdAt DateTime @default(now())
+
+  @@unique([profileId, email])
+}
+
+// Subscription plans (configurable by admin)
+model SubscriptionPlan {
+  id          String   @id
+  name        String
+  description String?
+  credits     Int // number of credits included
+  price       String? // stored as string to accommodate different currencies/formats
+  duration    String? // e.g., "1 month", "3 months", "1 year"
+  status      String   @default("active") // active, archived
+  createdAt   DateTime @default(now())
+
+  // Relationships
+  subscriptions UserSubscription[]
+  payments      PaymentSubmission[]
+}
+
+// User subscriptions
+model UserSubscription {
+  id               String           @id
+  user             User             @relation(fields: [userId], references: [id])
+  userId           String
+  plan             SubscriptionPlan @relation(fields: [planId], references: [id])
+  planId           String
+  status           String           @default("pending") // pending, active, expired, cancelled
+  startDate        DateTime         @default(now())
+  expiryDate       DateTime
+  paymentReference String? // reference from manual payment
+  verifiedAt       DateTime? // when admin verified the payment
+  notes            String?
+  createdAt        DateTime         @default(now())
+
+  @@unique([userId, planId]) // one active subscription per plan per user
+}
+
+// Manual payment submissions
+model PaymentSubmission {
+  id               String           @id
+  user             User             @relation(fields: [userId], references: [id])
+  userId           String
+  plan             SubscriptionPlan @relation(fields: [planId], references: [id])
+  planId           String
+  amount           String // stored as string for currency flexibility
+  paymentReference String? // user-provided reference
+  screenshotRef    String? // path to uploaded screenshot
+  status           String           @default("pending") // pending, verified, rejected
+  verifiedAt       DateTime?
+  rejectedAt       DateTime?
+  notes            String?
+  createdAt        DateTime         @default(now())
+
+  @@unique([userId, planId, status])
+}
+
+// Credit ledger - proper transaction history
+model CreditLedger {
+id        String   @id @default(cuid())
+  user             User     @relation(fields: [userId], references: [id])
+  userId           String
+  type             String // CREDIT, DEBIT, REFUND, ADJUSTMENT
+  amount           Int // positive number; direction determined by type
+  reference        String? // e.g., profile access transaction ID, payment ID
+  relatedProfile   Profile? @relation(fields: [relatedProfileId], references: [id])
+  relatedProfileId String? //
+  description      String?
+  createdAt        DateTime @default(now())
+
+  profileAccesses ProfileAccess[]
+
+  @@unique([userId, type, amount, reference])
+}
+
+// Profile access / unlock records
+model ProfileAccess {
+  id                  String        @id
+  viewer              User          @relation(fields: [viewerId], references: [id])
+  viewerId            String
+  targetProfile       Profile       @relation(fields: [targetProfileId], references: [id])
+  targetProfileId     String
+  creditTransaction   CreditLedger? @relation(fields: [creditTransactionId], references: [id])
+  creditTransactionId String?
+  accessStatus        String        @default("unlocked") // unlocked, expired, revoked
+  accessedAt          DateTime      @default(now())
+  expiresAt           DateTime? // if the access has an expiry
+
+  @@unique([viewerId, targetProfileId, accessStatus])
+}
+
+// Pages / informational pages
+model Page {
+  id              String   @id
+  title           String
+  slug            String   @unique(map: "Page_slug_key")
+  content         String?
+  status          String   @default("draft") // draft, published, archived
+  metaTitle       String?
+  metaDescription String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Blog categories
+model BlogCategory {
+  id          String   @id
+  name        String
+  slug        String   @unique(map: "BlogCategory_slug_key")
+  description String?
+  createdAt   DateTime @default(now())
+
+  blogPosts BlogPost[] // blog posts in this category
+}
+
+// Blog posts
+model BlogPost {
+  id          String        @id
+  title       String
+  slug        String        @unique(map: "BlogPost_slug_key")
+  excerpt     String?
+  content     String?
+  published   Boolean       @default(false)
+  publishedAt DateTime?
+  author      User?         @relation(fields: [authorId], references: [id])
+  authorId    String?
+  category    BlogCategory? @relation(fields: [categoryId], references: [id])
+  categoryId  String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
