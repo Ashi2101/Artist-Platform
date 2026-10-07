@@ -38,11 +38,20 @@ export default function PricingPage() {
       .finally(() => setLoading(false));
   }, [token, user]);
 
-  const handleSubscribe = async (planId: string, planName: string) => {
+    const handleSubscribe = async (planId: string, planName: string, price: string | null) => {
     if (!token) {
       router.push("/login");
       return;
     }
+    const isFree = !price || price === "0";
+
+    if (!isFree) {
+      // Paid plan → go to payment page
+      router.push(`/payment/${planId}`);
+      return;
+    }
+
+    // Free plan → direct subscribe
     setBusyPlan(planId);
     setError(null);
     setSuccess(null);
@@ -154,7 +163,7 @@ export default function PricingPage() {
                   </div>
                 ) : (
                   <button
-                    onClick={() => handleSubscribe(plan.id, plan.name)}
+                    onClick={() => handleSubscribe(plan.id, plan.name, plan.price)}
                     disabled={busyPlan === plan.id}
                     className={`rounded py-2.5 text-sm font-medium disabled:opacity-50 ${
                       isFree

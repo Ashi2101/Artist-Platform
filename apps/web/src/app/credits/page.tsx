@@ -12,7 +12,7 @@ import {
   type LedgerEntry,
   type UnlockedContact,
 } from "../lib/credit";
-
+import { listMyPayments, type PaymentSubmission } from "../lib/payment";
 export default function CreditsPage() {
   const router = useRouter();
   const { user, token, isLoading } = useAuth();
@@ -22,6 +22,7 @@ export default function CreditsPage() {
   const [unlocked, setUnlocked] = useState<UnlockedContact[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [payments, setPayments] = useState<PaymentSubmission[]>([]);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -30,11 +31,17 @@ export default function CreditsPage() {
     }
     if (!token || !user) return;
     setLoading(true);
-    Promise.all([getBalance(token), getLedger(token), getUnlocked(token)])
-      .then(([b, l, u]) => {
+        Promise.all([
+      getBalance(token),
+      getLedger(token),
+      getUnlocked(token),
+      listMyPayments(token),
+    ])
+      .then(([b, l, u, p]) => {
         setBalance(b);
         setLedger(l.items);
         setUnlocked(u.items);
+        setPayments(p.items);
       })
       .catch((err) =>
         setError(err instanceof Error ? err.message : "Load failed"),
@@ -81,7 +88,45 @@ export default function CreditsPage() {
             Each contact unlock costs {balance?.unlockCost ?? 1} credit.
           </p>
         </div>
-
+                {/* Pending payments */}
+        {payments.length > 0 && (
+          <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
+            <h2 className="font-semibold mb-4">
+              Payment submissions ({payments.length})
+            </h2>
+            <ul className="space-y-3">
+              {payments.map((p) => (
+                <li
+                  key={p.id}
+                  className="rounded border border-zinc-200 dark:border-zinc-800 p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-sm">
+                        {p.plan.name} — ₹{p.amount}
+                      </p>
+                      <p className="text-xs text-zinc-500 mt-0.5">
+                        Ref: {p.paymentReference ?? "—"} ·{" "}
+                        {new Date(p.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <span
+                      className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ${
+                        p.status === "pending"
+                          ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300"
+                          : p.status === "verified"
+                            ? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300"
+                            : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
+                      }`}
+                    >
+                      {p.status}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {/* Unlocked profiles */}
         <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
           <h2 className="font-semibold mb-4">

@@ -9,6 +9,7 @@ import masterRoutes from "./routes/master.routes";
 import { errorHandler } from "./middleware/errorHandler";
 import subscriptionRoutes from "./routes/subscription.routes";
 import creditRoutes from "./routes/credit.routes";
+import paymentRoutes from "./routes/payment.routes";
 const app = express();
 
 app.use(helmet());
@@ -33,7 +34,7 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/master", masterRoutes);
 app.use("/api/subscription", subscriptionRoutes);
 app.use("/api/credit", creditRoutes);
-
+app.use("/api/payment", paymentRoutes);
 app.use(errorHandler);
 
 export default app;

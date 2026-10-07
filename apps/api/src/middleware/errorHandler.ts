@@ -6,6 +6,8 @@ import {
   SubscriptionErrorCodes,
 } from "../services/subscription.service";
 import { CreditError, CreditErrorCodes } from "../services/credit.service";
+import { PaymentError, PaymentErrorCodes } from "../services/payment.service";
+
 const STATUS_BY_CODE: Record<string, number> = {
   [AuthErrorCodes.INVALID_INPUT]: 400,
   [AuthErrorCodes.INVALID_ROLE]: 400,
@@ -16,8 +18,9 @@ const STATUS_BY_CODE: Record<string, number> = {
   [ProfileErrorCodes.NOT_FOUND]: 404,
   [ProfileErrorCodes.FORBIDDEN]: 403,
   [SubscriptionErrorCodes.ALREADY_ACTIVE]: 409,
-    [CreditErrorCodes.INSUFFICIENT_CREDITS]: 402, // Payment Required
+  [CreditErrorCodes.INSUFFICIENT_CREDITS]: 402,
   [CreditErrorCodes.ALREADY_UNLOCKED]: 409,
+  [PaymentErrorCodes.INVALID_STATE]: 409,
 };
 
 export function errorHandler(
@@ -30,7 +33,8 @@ export function errorHandler(
     err instanceof AuthError ||
     err instanceof ProfileError ||
     err instanceof SubscriptionError ||
-        err instanceof CreditError
+    err instanceof CreditError ||
+    err instanceof PaymentError
   ) {
     const status = STATUS_BY_CODE[err.code] ?? 400;
     res.status(status).json({
