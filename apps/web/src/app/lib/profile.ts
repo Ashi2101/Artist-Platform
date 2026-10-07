@@ -1,4 +1,5 @@
 import { apiRequest } from "./api";
+import type { MediaItem } from "./media";
 
 export type ProfileVisibility = "public" | "private";
 
@@ -85,6 +86,7 @@ export function listProfiles(params: ListProfilesParams = {}) {
   const q = qs.toString();
   return apiRequest<ProfileListResponse>(`/api/profile${q ? `?${q}` : ""}`);
 }
+
 // ============== ENRICHMENT ==============
 
 export interface ProfileDetails extends Profile {
@@ -145,6 +147,7 @@ export function detachExpertise(
     { method: "DELETE", token },
   );
 }
+
 // ============== AWARDS / ACHIEVEMENTS / PROJECTS ==============
 
 export interface ChildItem {
@@ -164,6 +167,7 @@ export interface ProfileDetailsFull extends ProfileDetails {
   awards: AwardItem[];
   achievements: AchievementItem[];
   projects: ProjectItem[];
+  media: MediaItem[];
   hasProtectedContact: boolean;
 }
 
@@ -211,6 +215,7 @@ export function removeProject(token: string, profileId: string, projectId: strin
     { method: "DELETE", token },
   );
 }
+
 // ============== PROTECTED CONTACT ==============
 
 export interface ProtectedContact {
@@ -255,6 +260,7 @@ export function deleteProtectedContact(token: string, profileId: string) {
     { method: "DELETE", token },
   );
 }
+
 // ============== PROFILE IMAGE ==============
 
 export function uploadProfileImage(

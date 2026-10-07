@@ -26,6 +26,12 @@ import {
   removeProfileImage,
 } from "../services/profile.service";
 import { uploadProfileImage } from "../config/upload";
+import { uploadMediaImage, uploadMediaDocument, deleteUploadedFile } from "../config/upload";
+import {
+  addMedia,
+  listMedia,
+  removeMedia,
+} from "../services/media.service";
 
 const router = Router();
 
@@ -437,6 +443,110 @@ router.delete(
     try {
       const profileId = String(req.params.id);
       const result = await removeProfileImage(req.user!.userId, profileId);
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+// ============== MEDIA ==============
+
+router.post(
+  "/:id/media/image",
+  authenticate,
+  uploadMediaImage.single("file"),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.file) {
+        res.status(400).json({
+          success: false,
+          error: {
+            code: "INVALID_INPUT",
+            message: "No file uploaded (expected multipart field 'file')",
+          },
+        });
+        return;
+      }
+      const profileId = String(req.params.id);
+      const storageKey = `media/images/${req.file.filename}`;
+      try {
+        const media = await addMedia(req.user!.userId, profileId, {
+          fileName: req.file.originalname,
+          storageKey,
+          mimeType: req.file.mimetype,
+          fileSize: req.file.size,
+          category: "image",
+        });
+        res.status(201).json({ success: true, data: media });
+      } catch (err) {
+        // DB insert failed after multer already saved file → cleanup
+        deleteUploadedFile(`/uploads/${storageKey}`);
+        throw err;
+      }
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.post(
+  "/:id/media/document",
+  authenticate,
+  uploadMediaDocument.single("file"),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.file) {
+        res.status(400).json({
+          success: false,
+          error: {
+            code: "INVALID_INPUT",
+            message: "No file uploaded (expected multipart field 'file')",
+          },
+        });
+        return;
+      }
+      const profileId = String(req.params.id);
+      const storageKey = `media/documents/${req.file.filename}`;
+      try {
+        const media = await addMedia(req.user!.userId, profileId, {
+          fileName: req.file.originalname,
+          storageKey,
+          mimeType: req.file.mimetype,
+          fileSize: req.file.size,
+          category: "document",
+        });
+        res.status(201).json({ success: true, data: media });
+      } catch (err) {
+        deleteUploadedFile(`/uploads/${storageKey}`);
+        throw err;
+      }
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.get(
+  "/:id/media",
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const items = await listMedia(profileId);
+      res.json({ success: true, data: { items } });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.delete(
+  "/:id/media/:mediaId",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const mediaId = String(req.params.mediaId);
+      const result = await removeMedia(req.user!.userId, profileId, mediaId);
       res.json({ success: true, data: result });
     } catch (err) {
       next(err);

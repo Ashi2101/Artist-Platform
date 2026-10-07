@@ -8,6 +8,7 @@ import {
 import { CreditError, CreditErrorCodes } from "../services/credit.service";
 import { PaymentError, PaymentErrorCodes } from "../services/payment.service";
 import { AdminError, AdminErrorCodes } from "../services/admin.service";
+import { MediaError, MediaErrorCodes } from "../services/media.service";
 
 const STATUS_BY_CODE: Record<string, number> = {
   [AuthErrorCodes.INVALID_INPUT]: 400,
@@ -22,6 +23,7 @@ const STATUS_BY_CODE: Record<string, number> = {
   [CreditErrorCodes.INSUFFICIENT_CREDITS]: 402,
   [CreditErrorCodes.ALREADY_UNLOCKED]: 409,
   [PaymentErrorCodes.INVALID_STATE]: 409,
+  [MediaErrorCodes.LIMIT_EXCEEDED]: 400,
 };
 
 export function errorHandler(
@@ -36,7 +38,8 @@ export function errorHandler(
     err instanceof SubscriptionError ||
     err instanceof CreditError ||
     err instanceof PaymentError ||
-    err instanceof AdminError
+    err instanceof AdminError ||
+    err instanceof MediaError
   ) {
     const status = STATUS_BY_CODE[err.code] ?? 400;
     res.status(status).json({

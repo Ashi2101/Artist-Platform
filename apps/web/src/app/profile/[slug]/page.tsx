@@ -49,7 +49,6 @@ export default function PublicProfilePage() {
       .finally(() => setLoading(false));
   }, [slug]);
 
-  // Fetch already-unlocked contacts to check if we have this one
   useEffect(() => {
     if (!token || !profile) return;
     getUnlocked(token)
@@ -126,10 +125,16 @@ export default function PublicProfilePage() {
 
   const isOwnProfile = user?.id === profile.userId;
 
+  const profileImages = profile.media.filter((m) => m.category === "image");
+  const profileDocuments = profile.media.filter(
+    (m) => m.category === "document",
+  );
+
   return (
     <div className="flex flex-1 flex-col px-4 py-12">
       <div className="max-w-3xl mx-auto w-full space-y-6">
-                <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-8 bg-white dark:bg-zinc-900">
+        {/* Header */}
+        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-8 bg-white dark:bg-zinc-900">
           <div className="flex items-start gap-6">
             {profile.imageUrl && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -154,6 +159,7 @@ export default function PublicProfilePage() {
           )}
         </div>
 
+        {/* Services */}
         {profile.services.length > 0 && (
           <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
             <h2 className="font-semibold mb-3">Services</h2>
@@ -170,6 +176,7 @@ export default function PublicProfilePage() {
           </div>
         )}
 
+        {/* Expertise */}
         {profile.expertise.length > 0 && (
           <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
             <h2 className="font-semibold mb-3">Expertise</h2>
@@ -186,6 +193,7 @@ export default function PublicProfilePage() {
           </div>
         )}
 
+        {/* Awards */}
         {profile.awards.length > 0 && (
           <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
             <h2 className="font-semibold mb-3">Awards</h2>
@@ -204,6 +212,7 @@ export default function PublicProfilePage() {
           </div>
         )}
 
+        {/* Achievements */}
         {profile.achievements.length > 0 && (
           <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
             <h2 className="font-semibold mb-3">Achievements</h2>
@@ -222,6 +231,7 @@ export default function PublicProfilePage() {
           </div>
         )}
 
+        {/* Projects */}
         {profile.projects.length > 0 && (
           <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
             <h2 className="font-semibold mb-3">Projects</h2>
@@ -250,8 +260,57 @@ export default function PublicProfilePage() {
           </div>
         )}
 
+        {/* Portfolio Images */}
+        {profileImages.length > 0 && (
+          <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
+            <h2 className="font-semibold mb-4">Portfolio</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {profileImages.map((m) => (
+                <a
+                  key={m.id}
+                  href={m.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded border border-zinc-200 dark:border-zinc-800 overflow-hidden bg-zinc-50 dark:bg-zinc-950 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={m.url}
+                    alt={m.fileName}
+                    className="w-full aspect-square object-cover"
+                  />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Documents */}
+        {profileDocuments.length > 0 && (
+          <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
+            <h2 className="font-semibold mb-4">Documents</h2>
+            <ul className="space-y-2">
+              {profileDocuments.map((m) => (
+                <li
+                  key={m.id}
+                  className="flex items-center gap-3 rounded border border-zinc-200 dark:border-zinc-800 px-3 py-2"
+                >
+                  <span className="text-lg">📄</span>
+                  <a
+                    href={m.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm font-medium hover:underline"
+                  >
+                    {m.fileName}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Contact / Unlock section */}
-                {/* Contact / Unlock section */}
         <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
           <h2 className="font-semibold mb-3">Contact</h2>
 

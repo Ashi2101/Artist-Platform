@@ -507,8 +507,26 @@ export async function getProfileDetailsBySlug(slug: string) {
         orderBy: { createdAt: "desc" },
       },
       projects: {
-        select: { id: true, title: true, description: true, link: true, createdAt: true },
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          link: true,
+          createdAt: true,
+        },
         orderBy: { createdAt: "desc" },
+      },
+      media: {
+        select: {
+          id: true,
+          fileName: true,
+          storageKey: true,
+          mimeType: true,
+          fileSize: true,
+          category: true,
+          uploadedAt: true,
+        },
+        orderBy: { uploadedAt: "desc" },
       },
       _count: {
         select: { protectedContacts: true },
@@ -529,6 +547,10 @@ export async function getProfileDetailsBySlug(slug: string) {
     awards: profile.awards,
     achievements: profile.achievements,
     projects: profile.projects,
+    media: profile.media.map((m) => ({
+      ...m,
+      url: `/uploads/${m.storageKey}`,
+    })),
     hasProtectedContact: _count.protectedContacts > 0,
   };
 }

@@ -32,6 +32,8 @@ import {
 import { listServices, listExpertise, type MasterItem } from "../../lib/master";
 import { ApiClientError } from "../../lib/api";
 import { ChildItemSection } from "../../components/ChildItemSection";
+import { listMedia, type MediaItem } from "../../lib/media";
+import { MediaGallery } from "../../components/MediaGallery";
 
 interface AttachedItem {
   id: string;
@@ -76,6 +78,7 @@ export default function EditProfilePage() {
   const [contactSuccess, setContactSuccess] = useState<string | null>(null);
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
+  const [media, setMedia] = useState<MediaItem[]>([]);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -93,9 +96,10 @@ export default function EditProfilePage() {
         setAllServices(svcs.items);
         setAllExpertise(exp.items);
 
-        const [details, ct] = await Promise.all([
+        const [details, ct, md] = await Promise.all([
           getProfileDetailsFullBySlug(p.slug),
           getProtectedContact(token, p.id),
+          listMedia(p.id),
         ]);
 
         setAttachedServices(details.services);
@@ -103,6 +107,7 @@ export default function EditProfilePage() {
         setAwards(details.awards);
         setAchievements(details.achievements);
         setProjects(details.projects);
+        setMedia(md.items);
         setContact(ct);
         if (ct) {
           setContactPhone(ct.phone ?? "");
@@ -609,6 +614,16 @@ export default function EditProfilePage() {
             }
           }}
         />
+
+        {/* Media Gallery */}
+        {token && (
+          <MediaGallery
+            profileId={profile.id}
+            token={token}
+            items={media}
+            onItemsChange={setMedia}
+          />
+        )}
 
         {/* Protected Contact */}
         <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
