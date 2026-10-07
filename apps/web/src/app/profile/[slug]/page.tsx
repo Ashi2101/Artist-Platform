@@ -2,21 +2,35 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   getProfileDetailsFullBySlug,
   type ProfileDetailsFull,
 } from "../../lib/profile";
+import {
+  unlockProfile,
+  getUnlocked,
+  type UnlockedContact,
+} from "../../lib/credit";
 import { ApiClientError } from "../../lib/api";
+import { useAuth } from "../../contexts/AuthContext";
 
 export default function PublicProfilePage() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug;
+  const router = useRouter();
+  const { user, token } = useAuth();
 
   const [profile, setProfile] = useState<ProfileDetailsFull | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+
+  const [unlockedContact, setUnlockedContact] = useState<UnlockedContact | null>(
+    null,
+  );
+  const [unlockBusy, setUnlockBusy] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!slug) return;
@@ -35,6 +49,50 @@ export default function PublicProfilePage() {
       .finally(() => setLoading(false));
   }, [slug]);
 
+  // Fetch already-unlocked contacts to check if we have this one
+  useEffect(() => {
+    if (!token || !profile) return;
+    getUnlocked(token)
+      .then((res) => {
+        const match = res.items.find((u) => u.profile.id === profile.id);
+        if (match) setUnlockedContact(match);
+      })
+      .catch(() => {
+        /* ignore */
+      });
+  }, [token, profile]);
+
+  const handleUnlock = async () => {
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+    if (!profile) return;
+    setUnlockBusy(true);
+    setUnlockError(null);
+    try {
+      const res = await unlockProfile(token, profile.id);
+      setUnlockedContact({
+        accessId: res.accessId,
+        accessedAt: new Date().toISOString(),
+        accessStatus: "unlocked",
+        profile: {
+          id: profile.id,
+          displayName: profile.displayName,
+          slug: profile.slug,
+          bio: profile.bio,
+        },
+        contact: res.contact,
+      });
+    } catch (err) {
+      setUnlockError(
+        err instanceof ApiClientError ? err.message : "Could not unlock contact",
+      );
+    } finally {
+      setUnlockBusy(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-1 items-center justify-center">
@@ -48,7 +106,9 @@ export default function PublicProfilePage() {
       <div className="flex flex-1 items-center justify-center px-4">
         <div className="text-center">
           <h1 className="text-2xl font-semibold mb-2">Profile not found</h1>
-          <Link href="/" className="underline">Back to home</Link>
+          <Link href="/profiles" className="underline">
+            Browse profiles
+          </Link>
         </div>
       </div>
     );
@@ -57,10 +117,14 @@ export default function PublicProfilePage() {
   if (error || !profile) {
     return (
       <div className="flex flex-1 items-center justify-center px-4">
-        <p className="text-red-600 dark:text-red-400">{error ?? "Something went wrong"}</p>
+        <p className="text-red-600 dark:text-red-400">
+          {error ?? "Something went wrong"}
+        </p>
       </div>
     );
   }
+
+  const isOwnProfile = user?.id === profile.userId;
 
   return (
     <div className="flex flex-1 flex-col px-4 py-12">
@@ -69,7 +133,9 @@ export default function PublicProfilePage() {
           <h1 className="text-3xl font-semibold">{profile.displayName}</h1>
           <p className="text-sm text-zinc-500 font-mono mt-1">/{profile.slug}</p>
           {profile.bio && (
-            <p className="mt-6 text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap">{profile.bio}</p>
+            <p className="mt-6 text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap">
+              {profile.bio}
+            </p>
           )}
         </div>
 
@@ -78,7 +144,10 @@ export default function PublicProfilePage() {
             <h2 className="font-semibold mb-3">Services</h2>
             <div className="flex flex-wrap gap-2">
               {profile.services.map((s) => (
-                <span key={s.id} className="rounded-full bg-black text-white dark:bg-white dark:text-black px-3 py-1 text-sm">
+                <span
+                  key={s.id}
+                  className="rounded-full bg-black text-white dark:bg-white dark:text-black px-3 py-1 text-sm"
+                >
                   {s.name}
                 </span>
               ))}
@@ -91,7 +160,10 @@ export default function PublicProfilePage() {
             <h2 className="font-semibold mb-3">Expertise</h2>
             <div className="flex flex-wrap gap-2">
               {profile.expertise.map((e) => (
-                <span key={e.id} className="rounded-full border border-zinc-300 dark:border-zinc-700 px-3 py-1 text-sm">
+                <span
+                  key={e.id}
+                  className="rounded-full border border-zinc-300 dark:border-zinc-700 px-3 py-1 text-sm"
+                >
                   {e.name}
                 </span>
               ))}
@@ -107,7 +179,9 @@ export default function PublicProfilePage() {
                 <li key={a.id}>
                   <p className="font-medium text-sm">{a.title}</p>
                   {a.description && (
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">{a.description}</p>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">
+                      {a.description}
+                    </p>
                   )}
                 </li>
               ))}
@@ -123,7 +197,9 @@ export default function PublicProfilePage() {
                 <li key={a.id}>
                   <p className="font-medium text-sm">{a.title}</p>
                   {a.description && (
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">{a.description}</p>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">
+                      {a.description}
+                    </p>
                   )}
                 </li>
               ))}
@@ -139,10 +215,17 @@ export default function PublicProfilePage() {
                 <li key={p.id}>
                   <p className="font-medium text-sm">{p.title}</p>
                   {p.description && (
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">{p.description}</p>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">
+                      {p.description}
+                    </p>
                   )}
                   {p.link && (
-                    <a href={p.link} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 dark:text-blue-400 hover:underline break-all">
+                    <a
+                      href={p.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-blue-600 dark:text-blue-400 hover:underline break-all"
+                    >
                       {p.link}
                     </a>
                   )}
@@ -151,6 +234,86 @@ export default function PublicProfilePage() {
             </ul>
           </div>
         )}
+
+        {/* Contact / Unlock section */}
+                {/* Contact / Unlock section */}
+        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
+          <h2 className="font-semibold mb-3">Contact</h2>
+
+          {isOwnProfile ? (
+            <p className="text-sm text-zinc-500">
+              This is your profile. Manage contact details in{" "}
+              <Link href="/profile/edit" className="underline">
+                edit profile
+              </Link>
+              .
+            </p>
+          ) : !profile.hasProtectedContact ? (
+            <p className="text-sm text-zinc-500">
+              This profile has no contact details published.
+            </p>
+          ) : unlockedContact ? (
+            <div className="space-y-2 text-sm">
+              {unlockedContact.contact.phone && (
+                <p>
+                  📞{" "}
+                  <a
+                    href={`tel:${unlockedContact.contact.phone}`}
+                    className="hover:underline"
+                  >
+                    {unlockedContact.contact.phone}
+                  </a>
+                </p>
+              )}
+              {unlockedContact.contact.whatsapp && (
+                <p>
+                  💬{" "}
+                  <a
+                    href={`https://wa.me/${unlockedContact.contact.whatsapp.replace(/[^\d]/g, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                  >
+                    {unlockedContact.contact.whatsapp}
+                  </a>
+                </p>
+              )}
+              {unlockedContact.contact.email && (
+                <p>
+                  ✉️{" "}
+                  <a
+                    href={`mailto:${unlockedContact.contact.email}`}
+                    className="hover:underline"
+                  >
+                    {unlockedContact.contact.email}
+                  </a>
+                </p>
+              )}
+            </div>
+          ) : (
+            <div>
+              <p className="text-sm text-zinc-500 mb-3">
+                Contact details are protected. Unlock to view.
+              </p>
+              {unlockError && (
+                <div className="rounded bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-3 py-2 text-sm text-red-700 dark:text-red-300 mb-3">
+                  {unlockError}
+                </div>
+              )}
+              <button
+                onClick={handleUnlock}
+                disabled={unlockBusy}
+                className="rounded bg-black text-white px-5 py-2.5 text-sm font-medium hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+              >
+                {unlockBusy
+                  ? "Unlocking…"
+                  : token
+                    ? "Unlock contact (1 credit)"
+                    : "Sign in to unlock"}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

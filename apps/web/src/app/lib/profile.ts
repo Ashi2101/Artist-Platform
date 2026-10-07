@@ -163,6 +163,7 @@ export interface ProfileDetailsFull extends ProfileDetails {
   awards: AwardItem[];
   achievements: AchievementItem[];
   projects: ProjectItem[];
+  hasProtectedContact: boolean;
 }
 
 export function getProfileDetailsFullBySlug(slug: string) {
@@ -206,6 +207,50 @@ export function addProject(token: string, profileId: string, input: { title: str
 export function removeProject(token: string, profileId: string, projectId: string) {
   return apiRequest<{ ok: true }>(
     `/api/profile/${encodeURIComponent(profileId)}/projects/${encodeURIComponent(projectId)}`,
+    { method: "DELETE", token },
+  );
+}
+// ============== PROTECTED CONTACT ==============
+
+export interface ProtectedContact {
+  id: string;
+  phone: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  createdAt: string;
+}
+
+export interface ProtectedContactInput {
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+}
+
+export function getProtectedContact(token: string, profileId: string) {
+  return apiRequest<ProtectedContact | null>(
+    `/api/profile/${encodeURIComponent(profileId)}/contact`,
+    { token },
+  );
+}
+
+export function upsertProtectedContact(
+  token: string,
+  profileId: string,
+  input: ProtectedContactInput,
+) {
+  return apiRequest<ProtectedContact>(
+    `/api/profile/${encodeURIComponent(profileId)}/contact`,
+    {
+      method: "PUT",
+      token,
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function deleteProtectedContact(token: string, profileId: string) {
+  return apiRequest<{ ok: true }>(
+    `/api/profile/${encodeURIComponent(profileId)}/contact`,
     { method: "DELETE", token },
   );
 }

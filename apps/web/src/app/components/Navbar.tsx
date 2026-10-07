@@ -30,6 +30,12 @@ export function Navbar() {
               <Link href="/profiles" className="hover:underline">
                 Browse
               </Link>
+              <Link href="/pricing" className="hover:underline">
+                Pricing
+              </Link>
+              <Link href="/credits" className="hover:underline">
+                Credits
+              </Link>
               <span className="text-zinc-600 dark:text-zinc-400">
                 {user.name || user.email}{" "}
                 <span className="text-xs text-zinc-500">({user.role})</span>
@@ -45,6 +51,9 @@ export function Navbar() {
             <>
               <Link href="/profiles" className="hover:underline">
                 Browse
+              </Link>
+              <Link href="/pricing" className="hover:underline">
+                Pricing
               </Link>
               <Link href="/login" className="hover:underline">
                 Login

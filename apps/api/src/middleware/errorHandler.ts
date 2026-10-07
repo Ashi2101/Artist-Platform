@@ -1,7 +1,11 @@
 import { Request, Response, NextFunction } from "express";
 import { AuthError, AuthErrorCodes } from "../services/auth.service";
 import { ProfileError, ProfileErrorCodes } from "../services/profile.service";
-
+import {
+  SubscriptionError,
+  SubscriptionErrorCodes,
+} from "../services/subscription.service";
+import { CreditError, CreditErrorCodes } from "../services/credit.service";
 const STATUS_BY_CODE: Record<string, number> = {
   [AuthErrorCodes.INVALID_INPUT]: 400,
   [AuthErrorCodes.INVALID_ROLE]: 400,
@@ -11,6 +15,9 @@ const STATUS_BY_CODE: Record<string, number> = {
   [ProfileErrorCodes.ALREADY_EXISTS]: 409,
   [ProfileErrorCodes.NOT_FOUND]: 404,
   [ProfileErrorCodes.FORBIDDEN]: 403,
+  [SubscriptionErrorCodes.ALREADY_ACTIVE]: 409,
+    [CreditErrorCodes.INSUFFICIENT_CREDITS]: 402, // Payment Required
+  [CreditErrorCodes.ALREADY_UNLOCKED]: 409,
 };
 
 export function errorHandler(
@@ -19,7 +26,12 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ): void {
-  if (err instanceof AuthError || err instanceof ProfileError) {
+  if (
+    err instanceof AuthError ||
+    err instanceof ProfileError ||
+    err instanceof SubscriptionError ||
+        err instanceof CreditError
+  ) {
     const status = STATUS_BY_CODE[err.code] ?? 400;
     res.status(status).json({
       success: false,

@@ -19,6 +19,9 @@ import {
   removeAchievement,
   addProject,
   removeProject,
+  getProtectedContact,
+  upsertProtectedContact,
+  deleteProtectedContact,
 } from "../services/profile.service";
 
 const router = Router();
@@ -338,6 +341,54 @@ router.delete(
       const profileId = String(req.params.id);
       const projectId = String(req.params.projectId);
       const result = await removeProject(req.user!.userId, profileId, projectId);
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+// ============== PROTECTED CONTACT ==============
+
+router.get(
+  "/:id/contact",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const contact = await getProtectedContact(req.user!.userId, profileId);
+      res.json({ success: true, data: contact });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.put(
+  "/:id/contact",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const { phone, whatsapp, email } = req.body ?? {};
+      const contact = await upsertProtectedContact(req.user!.userId, profileId, {
+        phone,
+        whatsapp,
+        email,
+      });
+      res.json({ success: true, data: contact });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.delete(
+  "/:id/contact",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const result = await deleteProtectedContact(req.user!.userId, profileId);
       res.json({ success: true, data: result });
     } catch (err) {
       next(err);

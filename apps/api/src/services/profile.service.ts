@@ -507,6 +507,9 @@ export async function getProfileDetailsBySlug(slug: string) {
         select: { id: true, title: true, description: true, link: true, createdAt: true },
         orderBy: { createdAt: "desc" },
       },
+      _count: {
+        select: { protectedContacts: true },
+      },
     },
   });
 
@@ -514,21 +517,16 @@ export async function getProfileDetailsBySlug(slug: string) {
     throw new ProfileError(ProfileErrorCodes.NOT_FOUND, "Profile not found");
   }
 
+  const { _count, ...rest } = profile;
+
   return {
-    id: profile.id,
-    userId: profile.userId,
-    displayName: profile.displayName,
-    slug: profile.slug,
-    bio: profile.bio,
-    visibility: profile.visibility,
-    status: profile.status,
-    createdAt: profile.createdAt,
-    updatedAt: profile.updatedAt,
+    ...rest,
     services: profile.services.map((sp) => sp.service),
     expertise: profile.expertise.map((ep) => ep.expertise),
     awards: profile.awards,
     achievements: profile.achievements,
     projects: profile.projects,
+    hasProtectedContact: _count.protectedContacts > 0,
   };
 }
 // ============== AWARDS / ACHIEVEMENTS / PROJECTS ==============
@@ -685,5 +683,113 @@ export async function removeProject(userId: string, profileId: string, projectId
     throw new ProfileError(ProfileErrorCodes.NOT_FOUND, "Project not found");
   }
   await prisma.project.delete({ where: { id: projectId } });
+  return { ok: true as const };
+}
+// ============== PROTECTED CONTACT ==============
+
+export interface ProtectedContactInput {
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+}
+
+function validateContactField(
+  raw: unknown,
+  maxLen: number,
+  fieldName: string,
+): string | null {
+  if (raw === undefined || raw === null) return null;
+  const v = typeof raw === "string" ? raw.trim() : "";
+  if (v.length === 0) return null;
+  if (v.length > maxLen) {
+    throw new ProfileError(
+      ProfileErrorCodes.INVALID_INPUT,
+      `${fieldName} must be at most ${maxLen} characters`,
+    );
+  }
+  return v;
+}
+
+export async function getProtectedContact(userId: string, profileId: string) {
+  await assertOwnership(userId, profileId);
+  const contact = await prisma.protectedContact.findFirst({
+    where: { profileId },
+    select: {
+      id: true,
+      phone: true,
+      whatsapp: true,
+      email: true,
+      createdAt: true,
+    },
+  });
+  return contact; // null if not set
+}
+
+export async function upsertProtectedContact(
+  userId: string,
+  profileId: string,
+  input: ProtectedContactInput,
+) {
+  await assertOwnership(userId, profileId);
+
+  const phone = validateContactField(input.phone, 30, "Phone");
+  const whatsapp = validateContactField(input.whatsapp, 30, "WhatsApp");
+  const email = validateContactField(input.email, 200, "Email");
+
+  if (!phone && !whatsapp && !email) {
+    throw new ProfileError(
+      ProfileErrorCodes.INVALID_INPUT,
+      "At least one contact field (phone, whatsapp, email) is required",
+    );
+  }
+
+  // Check if a contact already exists for this profile
+  const existing = await prisma.protectedContact.findFirst({
+    where: { profileId },
+    select: { id: true },
+  });
+
+  if (existing) {
+    return prisma.protectedContact.update({
+      where: { id: existing.id },
+      data: { phone, whatsapp, email },
+      select: {
+        id: true,
+        phone: true,
+        whatsapp: true,
+        email: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  return prisma.protectedContact.create({
+    data: { profileId, phone, whatsapp, email },
+    select: {
+      id: true,
+      phone: true,
+      whatsapp: true,
+      email: true,
+      createdAt: true,
+    },
+  });
+}
+
+export async function deleteProtectedContact(
+  userId: string,
+  profileId: string,
+) {
+  await assertOwnership(userId, profileId);
+  const existing = await prisma.protectedContact.findFirst({
+    where: { profileId },
+    select: { id: true },
+  });
+  if (!existing) {
+    throw new ProfileError(
+      ProfileErrorCodes.NOT_FOUND,
+      "Protected contact not found",
+    );
+  }
+  await prisma.protectedContact.delete({ where: { id: existing.id } });
   return { ok: true as const };
 }
