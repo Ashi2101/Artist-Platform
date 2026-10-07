@@ -18,7 +18,6 @@ export default function ProfilesDirectoryPage() {
   const [serviceSlug, setServiceSlug] = useState("");
   const [expertiseSlug, setExpertiseSlug] = useState("");
 
-  // Load master data once
   useEffect(() => {
     Promise.all([listServices(), listExpertise()])
       .then(([svcs, exp]) => {
@@ -26,7 +25,7 @@ export default function ProfilesDirectoryPage() {
         setExpertise(exp.items);
       })
       .catch(() => {
-        /* ignore — dropdowns will be empty */
+        /* ignore */
       });
   }, []);
 
@@ -49,7 +48,6 @@ export default function ProfilesDirectoryPage() {
     }
   }, [q, serviceSlug, expertiseSlug]);
 
-  // Debounced fetch on filter change
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchProfiles();
@@ -90,7 +88,9 @@ export default function ProfilesDirectoryPage() {
             >
               <option value="">All services</option>
               {services.map((s) => (
-                <option key={s.id} value={s.slug}>{s.name}</option>
+                <option key={s.id} value={s.slug}>
+                  {s.name}
+                </option>
               ))}
             </select>
             <select
@@ -100,14 +100,18 @@ export default function ProfilesDirectoryPage() {
             >
               <option value="">All expertise</option>
               {expertise.map((e) => (
-                <option key={e.id} value={e.slug}>{e.name}</option>
+                <option key={e.id} value={e.slug}>
+                  {e.name}
+                </option>
               ))}
             </select>
           </div>
 
           <div className="flex items-center justify-between mt-3">
             <p className="text-xs text-zinc-500">
-              {loading ? "Loading…" : `${total} profile${total === 1 ? "" : "s"} found`}
+              {loading
+                ? "Loading…"
+                : `${total} profile${total === 1 ? "" : "s"} found`}
             </p>
             {hasFilters && (
               <button
@@ -120,14 +124,12 @@ export default function ProfilesDirectoryPage() {
           </div>
         </div>
 
-        {/* Error */}
         {error && (
           <div className="rounded bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-3 py-2 text-sm text-red-700 dark:text-red-300 mb-4">
             {error}
           </div>
         )}
 
-        {/* Results */}
         {!loading && profiles.length === 0 && (
           <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-12 text-center bg-white dark:bg-zinc-900">
             <p className="text-zinc-500">No profiles match your search.</p>
@@ -147,19 +149,47 @@ export default function ProfilesDirectoryPage() {
                 href={`/profile/${p.slug}`}
                 className="block rounded-lg border border-zinc-200 dark:border-zinc-800 p-5 bg-white dark:bg-zinc-900 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors"
               >
-                <h2 className="text-lg font-semibold">{p.displayName}</h2>
-                <p className="text-xs text-zinc-500 font-mono mb-3">/{p.slug}</p>
+                <div className="flex items-start gap-4">
+                  {/* Avatar */}
+                  {p.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={p.imageUrl}
+                      alt={p.displayName}
+                      className="w-16 h-16 rounded-full object-cover shrink-0 border border-zinc-200 dark:border-zinc-800"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center shrink-0 border border-zinc-200 dark:border-zinc-800">
+                      <span className="text-xl font-semibold text-zinc-500 dark:text-zinc-400">
+                        {p.displayName.charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                  )}
 
-                {p.bio && (
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2 mb-3">
-                    {p.bio}
-                  </p>
-                )}
+                  {/* Info */}
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-lg font-semibold truncate">
+                      {p.displayName}
+                    </h2>
+                    <p className="text-xs text-zinc-500 font-mono mb-2 truncate">
+                      /{p.slug}
+                    </p>
+
+                    {p.bio && (
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2">
+                        {p.bio}
+                      </p>
+                    )}
+                  </div>
+                </div>
 
                 {p.services.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mb-2">
+                  <div className="flex flex-wrap gap-1 mt-4">
                     {p.services.slice(0, 3).map((s) => (
-                      <span key={s.id} className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs">
+                      <span
+                        key={s.id}
+                        className="rounded-full bg-black text-white dark:bg-white dark:text-black px-2 py-0.5 text-xs"
+                      >
                         {s.name}
                       </span>
                     ))}
@@ -172,12 +202,20 @@ export default function ProfilesDirectoryPage() {
                 )}
 
                 {p.expertise.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {p.expertise.slice(0, 2).map((e) => (
-                      <span key={e.id} className="rounded-full border border-zinc-300 dark:border-zinc-700 px-2 py-0.5 text-xs">
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {p.expertise.slice(0, 3).map((e) => (
+                      <span
+                        key={e.id}
+                        className="rounded-full border border-zinc-300 dark:border-zinc-700 px-2 py-0.5 text-xs"
+                      >
                         {e.name}
                       </span>
                     ))}
+                    {p.expertise.length > 3 && (
+                      <span className="text-xs text-zinc-500 px-1 py-0.5">
+                        +{p.expertise.length - 3}
+                      </span>
+                    )}
                   </div>
                 )}
               </Link>

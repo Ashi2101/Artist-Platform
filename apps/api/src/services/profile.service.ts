@@ -29,6 +29,14 @@ export interface UpdateProfileInput {
   visibility?: "public" | "private";
 }
 
+export interface ListProfilesOptions {
+  skip?: number;
+  take?: number;
+  q?: string;
+  serviceSlug?: string;
+  expertiseSlug?: string;
+}
+
 const PUBLIC_PROFILE_SELECT = {
   id: true,
   userId: true,
@@ -240,14 +248,6 @@ export async function deleteProfile(userId: string, profileId: string) {
   return { ok: true };
 }
 
-export interface ListProfilesOptions {
-  skip?: number;
-  take?: number;
-  q?: string;
-  serviceSlug?: string;
-  expertiseSlug?: string;
-}
-
 export async function listProfiles(options: ListProfilesOptions = {}) {
   const take = Math.min(Math.max(options.take ?? 20, 1), 100);
   const skip = Math.max(options.skip ?? 0, 0);
@@ -286,6 +286,7 @@ export async function listProfiles(options: ListProfilesOptions = {}) {
         displayName: true,
         slug: true,
         bio: true,
+        imageUrl: true,
         visibility: true,
         status: true,
         createdAt: true,
@@ -315,6 +316,7 @@ export async function listProfiles(options: ListProfilesOptions = {}) {
       displayName: p.displayName,
       slug: p.slug,
       bio: p.bio,
+      imageUrl: p.imageUrl,
       visibility: p.visibility,
       status: p.status,
       createdAt: p.createdAt,
@@ -327,6 +329,7 @@ export async function listProfiles(options: ListProfilesOptions = {}) {
     take,
   };
 }
+
 // ============== ENRICHMENT ==============
 
 interface AttachResult {
@@ -554,6 +557,7 @@ export async function getProfileDetailsBySlug(slug: string) {
     hasProtectedContact: _count.protectedContacts > 0,
   };
 }
+
 // ============== AWARDS / ACHIEVEMENTS / PROJECTS ==============
 
 interface ChildInput {
@@ -710,6 +714,7 @@ export async function removeProject(userId: string, profileId: string, projectId
   await prisma.project.delete({ where: { id: projectId } });
   return { ok: true as const };
 }
+
 // ============== PROTECTED CONTACT ==============
 
 export interface ProtectedContactInput {
@@ -747,7 +752,7 @@ export async function getProtectedContact(userId: string, profileId: string) {
       createdAt: true,
     },
   });
-  return contact; // null if not set
+  return contact;
 }
 
 export async function upsertProtectedContact(
@@ -768,7 +773,6 @@ export async function upsertProtectedContact(
     );
   }
 
-  // Check if a contact already exists for this profile
   const existing = await prisma.protectedContact.findFirst({
     where: { profileId },
     select: { id: true },
@@ -818,6 +822,7 @@ export async function deleteProtectedContact(
   await prisma.protectedContact.delete({ where: { id: existing.id } });
   return { ok: true as const };
 }
+
 // ============== PROFILE IMAGE ==============
 
 export async function updateProfileImage(
@@ -838,7 +843,6 @@ export async function updateProfileImage(
     select: { id: true, imageUrl: true },
   });
 
-  // Delete old file from disk (best-effort)
   if (current?.imageUrl && current.imageUrl !== newImageUrl) {
     deleteUploadedFile(current.imageUrl);
   }
