@@ -35,6 +35,7 @@ export interface ListProfilesOptions {
   q?: string;
   serviceSlug?: string;
   expertiseSlug?: string;
+  city?: string;
 }
 
 const PUBLIC_PROFILE_SELECT = {
@@ -48,6 +49,14 @@ const PUBLIC_PROFILE_SELECT = {
   status: true,
   createdAt: true,
   updatedAt: true,
+} as const;
+
+const LOCATION_SELECT = {
+  id: true,
+  country: true,
+  state: true,
+  city: true,
+  locality: true,
 } as const;
 
 function slugify(text: string): string {
@@ -277,6 +286,12 @@ export async function listProfiles(options: ListProfilesOptions = {}) {
     };
   }
 
+  if (options.city) {
+    where.profileConnections = {
+      some: { location: { city: options.city } },
+    };
+  }
+
   const [items, total] = await Promise.all([
     prisma.profile.findMany({
       where,
@@ -301,6 +316,11 @@ export async function listProfiles(options: ListProfilesOptions = {}) {
             expertise: { select: { id: true, name: true, slug: true } },
           },
         },
+        profileConnections: {
+          select: {
+            location: { select: LOCATION_SELECT },
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
       take,
@@ -323,6 +343,7 @@ export async function listProfiles(options: ListProfilesOptions = {}) {
       updatedAt: p.updatedAt,
       services: p.services.map((sp) => sp.service),
       expertise: p.expertise.map((ep) => ep.expertise),
+      locations: p.profileConnections.map((pc) => pc.location),
     })),
     total,
     skip,
@@ -501,6 +522,13 @@ export async function getProfileDetailsBySlug(slug: string) {
           expertise: { select: { id: true, name: true, slug: true } },
         },
       },
+      profileConnections: {
+        select: {
+          id: true,
+          location: { select: LOCATION_SELECT },
+        },
+        orderBy: { location: { city: "asc" } },
+      },
       awards: {
         select: { id: true, title: true, description: true, createdAt: true },
         orderBy: { createdAt: "desc" },
@@ -547,6 +575,7 @@ export async function getProfileDetailsBySlug(slug: string) {
     ...rest,
     services: profile.services.map((sp) => sp.service),
     expertise: profile.expertise.map((ep) => ep.expertise),
+    locations: profile.profileConnections.map((pc) => pc.location),
     awards: profile.awards,
     achievements: profile.achievements,
     projects: profile.projects,
@@ -603,8 +632,6 @@ function validateLink(raw: unknown): string | null {
   return l;
 }
 
-// ---- AWARDS ----
-
 export async function addAward(userId: string, profileId: string, input: ChildInput) {
   await assertOwnership(userId, profileId);
   const title = validateTitle(input.title);
@@ -640,8 +667,6 @@ export async function removeAward(userId: string, profileId: string, awardId: st
   return { ok: true as const };
 }
 
-// ---- ACHIEVEMENTS ----
-
 export async function addAchievement(userId: string, profileId: string, input: ChildInput) {
   await assertOwnership(userId, profileId);
   const title = validateTitle(input.title);
@@ -676,8 +701,6 @@ export async function removeAchievement(userId: string, profileId: string, achie
   await prisma.achievement.delete({ where: { id: achievementId } });
   return { ok: true as const };
 }
-
-// ---- PROJECTS ----
 
 export async function addProject(userId: string, profileId: string, input: ChildInput) {
   await assertOwnership(userId, profileId);

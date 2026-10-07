@@ -9,6 +9,7 @@ import {
   FileText,
   FolderGit2,
   Image as ImageIcon,
+  MapPin,
   Sparkles,
   Trophy,
 } from "lucide-react";
@@ -21,7 +22,6 @@ import {
   getUnlocked,
   type UnlockedContact,
 } from "../../lib/credit";
-import type { MediaItem } from "../../lib/media";
 import { ApiClientError } from "../../lib/api";
 import { useAuth } from "../../contexts/AuthContext";
 import { ProfileHero } from "../../components/profile-hero";
@@ -66,8 +66,6 @@ function ProfileSkeleton() {
             <Skeleton className="h-4 w-1/4" />
           </div>
         </div>
-        <Skeleton className="h-4 w-2/3 mt-8" />
-        <Skeleton className="h-4 w-1/2 mt-2" />
       </div>
       <div className="max-w-5xl mx-auto w-full px-4 py-10 grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
@@ -188,9 +186,7 @@ export default function PublicProfilePage() {
   if (error || !profile) {
     return (
       <div className="flex flex-1 items-center justify-center px-4 py-24">
-        <p className="text-destructive">
-          {error ?? "Something went wrong"}
-        </p>
+        <p className="text-destructive">{error ?? "Something went wrong"}</p>
       </div>
     );
   }
@@ -205,8 +201,27 @@ export default function PublicProfilePage() {
 
       <div className="max-w-5xl mx-auto w-full px-4 py-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* MAIN COLUMN */}
           <div className="lg:col-span-2 space-y-5">
+            {/* Locations */}
+            {profile.locations.length > 0 && (
+              <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+                <SectionHeader
+                  icon={MapPin}
+                  title="Locations"
+                  count={profile.locations.length}
+                />
+                <div className="flex flex-wrap gap-2">
+                  {profile.locations.map((l) => (
+                    <Badge key={l.id} variant="outline" className="gap-1.5 py-1 px-3">
+                      <MapPin className="h-3 w-3" />
+                      {l.city}
+                      <span className="text-muted-foreground">· {l.state}</span>
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Services */}
             {profile.services.length > 0 && (
               <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
@@ -217,7 +232,11 @@ export default function PublicProfilePage() {
                 />
                 <div className="flex flex-wrap gap-2">
                   {profile.services.map((s) => (
-                    <Badge key={s.id} variant="default" className="text-sm px-3 py-1">
+                    <Badge
+                      key={s.id}
+                      variant="default"
+                      className="text-sm px-3 py-1"
+                    >
                       {s.name}
                     </Badge>
                   ))}
@@ -235,7 +254,11 @@ export default function PublicProfilePage() {
                 />
                 <div className="flex flex-wrap gap-2">
                   {profile.expertise.map((e) => (
-                    <Badge key={e.id} variant="outline" className="text-sm px-3 py-1">
+                    <Badge
+                      key={e.id}
+                      variant="outline"
+                      className="text-sm px-3 py-1"
+                    >
                       {e.name}
                     </Badge>
                   ))}
@@ -388,9 +411,9 @@ export default function PublicProfilePage() {
               </div>
             )}
 
-            {/* Empty state if no content sections */}
             {profile.services.length === 0 &&
               profile.expertise.length === 0 &&
+              profile.locations.length === 0 &&
               profile.awards.length === 0 &&
               profile.achievements.length === 0 &&
               profile.projects.length === 0 &&
@@ -404,7 +427,6 @@ export default function PublicProfilePage() {
               )}
           </div>
 
-          {/* SIDEBAR */}
           <aside className="lg:col-span-1">
             <ContactSidebar
               isOwnProfile={isOwnProfile}
@@ -419,7 +441,6 @@ export default function PublicProfilePage() {
         </div>
       </div>
 
-      {/* Lightbox */}
       <Lightbox
         images={portfolioImages}
         index={lightboxIndex}

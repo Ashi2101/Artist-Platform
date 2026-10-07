@@ -3,6 +3,7 @@ import {
   listCategories,
   listServices,
   listExpertise,
+  listLocations,
 } from "../services/master.service";
 
 const router = Router();
@@ -28,6 +29,15 @@ router.get("/services", async (_req: Request, res: Response, next: NextFunction)
 router.get("/expertise", async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const items = await listExpertise();
+    res.json({ success: true, data: { items } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/locations", async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const items = await listLocations();
     res.json({ success: true, data: { items } });
   } catch (err) {
     next(err);

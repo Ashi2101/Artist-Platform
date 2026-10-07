@@ -20,3 +20,17 @@ export async function listExpertise() {
     orderBy: { name: "asc" },
   });
 }
+
+export async function listLocations() {
+  const items = await prisma.location.findMany({
+    select: {
+      id: true,
+      country: true,
+      state: true,
+      city: true,
+      locality: true,
+    },
+    orderBy: [{ state: "asc" }, { city: "asc" }],
+  });
+  return items;
+}

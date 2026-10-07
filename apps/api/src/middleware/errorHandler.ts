@@ -7,8 +7,9 @@ import {
 } from "../services/subscription.service";
 import { CreditError, CreditErrorCodes } from "../services/credit.service";
 import { PaymentError, PaymentErrorCodes } from "../services/payment.service";
-import { AdminError, AdminErrorCodes } from "../services/admin.service";
+import { AdminError } from "../services/admin.service";
 import { MediaError, MediaErrorCodes } from "../services/media.service";
+import { LocationError } from "../services/location.service";
 
 const STATUS_BY_CODE: Record<string, number> = {
   [AuthErrorCodes.INVALID_INPUT]: 400,
@@ -39,7 +40,8 @@ export function errorHandler(
     err instanceof CreditError ||
     err instanceof PaymentError ||
     err instanceof AdminError ||
-    err instanceof MediaError
+    err instanceof MediaError ||
+    err instanceof LocationError
   ) {
     const status = STATUS_BY_CODE[err.code] ?? 400;
     res.status(status).json({
@@ -49,19 +51,27 @@ export function errorHandler(
     return;
   }
 
-  // Express/middleware errors with explicit status (e.g. send/serve-static 404/403)
   if (
     typeof err === "object" &&
     err !== null &&
     ("status" in err || "statusCode" in err)
   ) {
-    const anyErr = err as { status?: number; statusCode?: number; message?: string };
+    const anyErr = err as {
+      status?: number;
+      statusCode?: number;
+      message?: string;
+    };
     const status = anyErr.status ?? anyErr.statusCode ?? 500;
     if (status >= 400 && status < 600) {
       res.status(status).json({
         success: false,
         error: {
-          code: status === 404 ? "NOT_FOUND" : status === 403 ? "FORBIDDEN" : "REQUEST_ERROR",
+          code:
+            status === 404
+              ? "NOT_FOUND"
+              : status === 403
+                ? "FORBIDDEN"
+                : "REQUEST_ERROR",
           message: anyErr.message || "Request failed",
         },
       });

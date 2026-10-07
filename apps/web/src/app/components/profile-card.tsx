@@ -29,7 +29,6 @@ export function ProfileCard({ profile, className }: ProfileCardProps) {
       )}
     >
       <div className="flex items-start gap-4">
-        {/* Avatar */}
         <div className="relative shrink-0">
           {profile.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -47,7 +46,6 @@ export function ProfileCard({ profile, className }: ProfileCardProps) {
           )}
         </div>
 
-        {/* Info */}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -69,9 +67,29 @@ export function ProfileCard({ profile, className }: ProfileCardProps) {
         </div>
       </div>
 
+      {/* Locations */}
+      {profile.locations && profile.locations.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mt-4">
+          {profile.locations.slice(0, 3).map((l) => (
+            <span
+              key={l.id}
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground bg-muted/60 rounded-full px-2 py-0.5"
+            >
+              <MapPin className="h-3 w-3" />
+              {l.city}
+            </span>
+          ))}
+          {profile.locations.length > 3 && (
+            <span className="text-xs text-muted-foreground px-1 py-0.5">
+              +{profile.locations.length - 3}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Services */}
       {profile.services.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mt-4">
+        <div className="flex flex-wrap gap-1.5 mt-3">
           {profile.services.slice(0, 3).map((s) => (
             <Badge key={s.id} variant="default" className="text-xs">
               {s.name}

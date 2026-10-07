@@ -3,6 +3,7 @@
 import { useEffect, useState, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { MapPin } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import {
   getMyProfile,
@@ -20,20 +21,27 @@ import {
   removeProject,
   getProtectedContact,
   upsertProtectedContact,
+  attachLocation,
+  detachLocation,
   type Profile,
   type ProfileVisibility,
   type AwardItem,
   type AchievementItem,
   type ProjectItem,
   type ProtectedContact,
-  uploadProfileImage,
-  removeProfileImage,
 } from "../../lib/profile";
-import { listServices, listExpertise, type MasterItem } from "../../lib/master";
+import {
+  listServices,
+  listExpertise,
+  listLocations,
+  type MasterItem,
+  type LocationItem,
+} from "../../lib/master";
+import { listMedia, type MediaItem } from "../../lib/media";
 import { ApiClientError } from "../../lib/api";
 import { ChildItemSection } from "../../components/ChildItemSection";
-import { listMedia, type MediaItem } from "../../lib/media";
 import { MediaGallery } from "../../components/MediaGallery";
+import { Badge } from "../../components/ui/badge";
 
 interface AttachedItem {
   id: string;
@@ -56,19 +64,22 @@ export default function EditProfilePage() {
 
   const [allServices, setAllServices] = useState<MasterItem[]>([]);
   const [allExpertise, setAllExpertise] = useState<MasterItem[]>([]);
+  const [allLocations, setAllLocations] = useState<LocationItem[]>([]);
   const [attachedServices, setAttachedServices] = useState<AttachedItem[]>([]);
   const [attachedExpertise, setAttachedExpertise] = useState<AttachedItem[]>([]);
+  const [attachedLocations, setAttachedLocations] = useState<LocationItem[]>([]);
   const [serviceToAdd, setServiceToAdd] = useState("");
   const [expertiseToAdd, setExpertiseToAdd] = useState("");
+  const [locationToAdd, setLocationToAdd] = useState("");
 
   const [awards, setAwards] = useState<AwardItem[]>([]);
   const [achievements, setAchievements] = useState<AchievementItem[]>([]);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [media, setMedia] = useState<MediaItem[]>([]);
 
   const [enrichError, setEnrichError] = useState<string | null>(null);
   const [enrichBusy, setEnrichBusy] = useState(false);
 
-  // Contact state
   const [contact, setContact] = useState<ProtectedContact | null>(null);
   const [contactPhone, setContactPhone] = useState("");
   const [contactWhatsapp, setContactWhatsapp] = useState("");
@@ -76,9 +87,9 @@ export default function EditProfilePage() {
   const [contactSaving, setContactSaving] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
   const [contactSuccess, setContactSuccess] = useState<string | null>(null);
+
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
-  const [media, setMedia] = useState<MediaItem[]>([]);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -87,14 +98,20 @@ export default function EditProfilePage() {
     }
     if (!token || !user) return;
     setLoading(true);
-    Promise.all([getMyProfile(token), listServices(), listExpertise()])
-      .then(async ([p, svcs, exp]) => {
+    Promise.all([
+      getMyProfile(token),
+      listServices(),
+      listExpertise(),
+      listLocations(),
+    ])
+      .then(async ([p, svcs, exp, locs]) => {
         setProfile(p);
         setDisplayName(p.displayName);
         setBio(p.bio ?? "");
         setVisibility(p.visibility);
         setAllServices(svcs.items);
         setAllExpertise(exp.items);
+        setAllLocations(locs.items);
 
         const [details, ct, md] = await Promise.all([
           getProfileDetailsFullBySlug(p.slug),
@@ -104,6 +121,7 @@ export default function EditProfilePage() {
 
         setAttachedServices(details.services);
         setAttachedExpertise(details.expertise);
+        setAttachedLocations(details.locations);
         setAwards(details.awards);
         setAchievements(details.achievements);
         setProjects(details.projects);
@@ -147,7 +165,11 @@ export default function EditProfilePage() {
     try {
       await attachService(token, profile.id, serviceToAdd);
       const svc = allServices.find((s) => s.id === serviceToAdd);
-      if (svc) setAttachedServices((p) => [...p, { id: svc.id, name: svc.name, slug: svc.slug }]);
+      if (svc)
+        setAttachedServices((p) => [
+          ...p,
+          { id: svc.id, name: svc.name, slug: svc.slug },
+        ]);
       setServiceToAdd("");
     } catch (err) {
       setEnrichError(err instanceof ApiClientError ? err.message : "Could not add service");
@@ -177,7 +199,11 @@ export default function EditProfilePage() {
     try {
       await attachExpertise(token, profile.id, expertiseToAdd);
       const exp = allExpertise.find((e) => e.id === expertiseToAdd);
-      if (exp) setAttachedExpertise((p) => [...p, { id: exp.id, name: exp.name, slug: exp.slug }]);
+      if (exp)
+        setAttachedExpertise((p) => [
+          ...p,
+          { id: exp.id, name: exp.name, slug: exp.slug },
+        ]);
       setExpertiseToAdd("");
     } catch (err) {
       setEnrichError(err instanceof ApiClientError ? err.message : "Could not add expertise");
@@ -195,6 +221,35 @@ export default function EditProfilePage() {
       setAttachedExpertise((p) => p.filter((e) => e.id !== expertiseId));
     } catch (err) {
       setEnrichError(err instanceof ApiClientError ? err.message : "Could not remove expertise");
+    } finally {
+      setEnrichBusy(false);
+    }
+  };
+
+  const handleAddLocation = async () => {
+    if (!token || !profile || !locationToAdd) return;
+    setEnrichError(null);
+    setEnrichBusy(true);
+    try {
+      const result = await attachLocation(token, profile.id, locationToAdd);
+      setAttachedLocations((p) => [...p, result.location]);
+      setLocationToAdd("");
+    } catch (err) {
+      setEnrichError(err instanceof ApiClientError ? err.message : "Could not add location");
+    } finally {
+      setEnrichBusy(false);
+    }
+  };
+
+  const handleRemoveLocation = async (locationId: string) => {
+    if (!token || !profile) return;
+    setEnrichError(null);
+    setEnrichBusy(true);
+    try {
+      await detachLocation(token, profile.id, locationId);
+      setAttachedLocations((p) => p.filter((l) => l.id !== locationId));
+    } catch (err) {
+      setEnrichError(err instanceof ApiClientError ? err.message : "Could not remove location");
     } finally {
       setEnrichBusy(false);
     }
@@ -222,12 +277,13 @@ export default function EditProfilePage() {
     }
   };
 
-    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !token || !profile) return;
     setImageError(null);
     setImageUploading(true);
     try {
+      const { uploadProfileImage } = await import("../../lib/profile");
       const result = await uploadProfileImage(token, profile.id, file);
       setProfile((p) => (p ? { ...p, imageUrl: result.imageUrl } : p));
     } catch (err) {
@@ -244,6 +300,7 @@ export default function EditProfilePage() {
     setImageError(null);
     setImageUploading(true);
     try {
+      const { removeProfileImage } = await import("../../lib/profile");
       await removeProfileImage(token, profile.id);
       setProfile((p) => (p ? { ...p, imageUrl: null } : p));
     } catch (err) {
@@ -256,7 +313,7 @@ export default function EditProfilePage() {
   if (isLoading || loading) {
     return (
       <div className="flex flex-1 items-center justify-center">
-        <p className="text-zinc-500">Loading...</p>
+        <p className="text-muted-foreground">Loading...</p>
       </div>
     );
   }
@@ -269,6 +326,9 @@ export default function EditProfilePage() {
   const availableExpertise = allExpertise.filter(
     (e) => !attachedExpertise.some((a) => a.id === e.id),
   );
+  const availableLocations = allLocations.filter(
+    (l) => !attachedLocations.some((a) => a.id === l.id),
+  );
 
   return (
     <div className="flex flex-1 flex-col px-4 py-12">
@@ -277,11 +337,13 @@ export default function EditProfilePage() {
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900"
+          className="space-y-4 rounded-lg border border-border p-6 bg-card"
         >
           <div>
             <label className="block text-sm font-medium mb-1">Profile URL</label>
-            <p className="text-sm text-zinc-500 font-mono">/profile/{profile.slug}</p>
+            <p className="text-sm text-muted-foreground font-mono">
+              /profile/{profile.slug}
+            </p>
           </div>
 
           <div>
@@ -296,7 +358,7 @@ export default function EditProfilePage() {
               maxLength={100}
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
+              className="w-full rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
 
@@ -310,7 +372,7 @@ export default function EditProfilePage() {
               maxLength={2000}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="w-full rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
+              className="w-full rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
 
@@ -322,7 +384,7 @@ export default function EditProfilePage() {
               id="visibility"
               value={visibility}
               onChange={(e) => setVisibility(e.target.value as ProfileVisibility)}
-              className="w-full rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
+              className="w-full rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="public">Public — appears in directory</option>
               <option value="private">Private — only you can see it</option>
@@ -330,7 +392,7 @@ export default function EditProfilePage() {
           </div>
 
           {error && (
-            <div className="rounded bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+            <div className="rounded bg-destructive/10 border border-destructive/30 px-3 py-2 text-sm text-destructive">
               {error}
             </div>
           )}
@@ -339,28 +401,28 @@ export default function EditProfilePage() {
             <button
               type="submit"
               disabled={submitting}
-              className="rounded bg-black text-white px-5 py-2.5 text-sm font-medium hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+              className="rounded bg-primary text-primary-foreground px-5 py-2.5 text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
             >
               {submitting ? "Saving…" : "Save changes"}
             </button>
             <Link
               href="/dashboard"
-              className="rounded border border-zinc-300 dark:border-zinc-700 px-5 py-2.5 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="rounded border border-border px-5 py-2.5 text-sm font-medium hover:bg-accent"
             >
               Back to dashboard
             </Link>
           </div>
         </form>
 
-                {/* Profile Image */}
-        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
+        {/* Profile image */}
+        <div className="rounded-lg border border-border p-6 bg-card">
           <h2 className="font-semibold mb-1">Profile image</h2>
-          <p className="text-xs text-zinc-500 mb-4">
+          <p className="text-xs text-muted-foreground mb-4">
             JPG, PNG, WEBP or GIF. Max 5 MB.
           </p>
 
           <div className="flex items-start gap-4">
-            <div className="w-24 h-24 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center overflow-hidden shrink-0">
+            <div className="w-24 h-24 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0">
               {profile.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -369,7 +431,7 @@ export default function EditProfilePage() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <span className="text-2xl font-semibold text-zinc-400">
+                <span className="text-2xl font-semibold text-muted-foreground">
                   {profile.displayName.charAt(0).toUpperCase()}
                 </span>
               )}
@@ -378,7 +440,7 @@ export default function EditProfilePage() {
             <div className="flex flex-col gap-2">
               <label
                 htmlFor="profile-image-input"
-                className={`inline-block rounded bg-black text-white px-4 py-2 text-sm font-medium cursor-pointer hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 ${
+                className={`inline-block rounded bg-primary text-primary-foreground px-4 py-2 text-sm font-medium cursor-pointer hover:bg-primary/90 ${
                   imageUploading ? "opacity-50 pointer-events-none" : ""
                 }`}
               >
@@ -402,45 +464,43 @@ export default function EditProfilePage() {
                   type="button"
                   onClick={handleImageRemove}
                   disabled={imageUploading}
-                  className="text-sm text-red-600 dark:text-red-400 hover:underline disabled:opacity-50 text-left"
+                  className="text-sm text-destructive hover:underline disabled:opacity-50 text-left"
                 >
                   Remove image
                 </button>
               )}
 
               {imageError && (
-                <p className="text-xs text-red-600 dark:text-red-400">
-                  {imageError}
-                </p>
+                <p className="text-xs text-destructive">{imageError}</p>
               )}
             </div>
           </div>
         </div>
 
         {enrichError && (
-          <div className="rounded bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+          <div className="rounded bg-destructive/10 border border-destructive/30 px-3 py-2 text-sm text-destructive">
             {enrichError}
           </div>
         )}
 
         {/* Services */}
-        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
+        <div className="rounded-lg border border-border p-6 bg-card">
           <h2 className="font-semibold mb-3">Services</h2>
-          <p className="text-xs text-zinc-500 mb-4">What you offer.</p>
+          <p className="text-xs text-muted-foreground mb-4">What you offer.</p>
 
           {attachedServices.length > 0 ? (
             <div className="flex flex-wrap gap-2 mb-4">
               {attachedServices.map((s) => (
                 <span
                   key={s.id}
-                  className="inline-flex items-center gap-2 rounded-full bg-zinc-100 dark:bg-zinc-800 px-3 py-1 text-sm"
+                  className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-sm"
                 >
                   {s.name}
                   <button
                     type="button"
                     onClick={() => handleRemoveService(s.id)}
                     disabled={enrichBusy}
-                    className="text-zinc-500 hover:text-red-600 disabled:opacity-40"
+                    className="text-muted-foreground hover:text-destructive disabled:opacity-40"
                   >
                     ×
                   </button>
@@ -448,14 +508,16 @@ export default function EditProfilePage() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-zinc-500 mb-4">No services added yet.</p>
+            <p className="text-sm text-muted-foreground mb-4">
+              No services added yet.
+            </p>
           )}
 
           <div className="flex gap-2">
             <select
               value={serviceToAdd}
               onChange={(e) => setServiceToAdd(e.target.value)}
-              className="flex-1 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm"
+              className="flex-1 rounded border border-input bg-background px-3 py-2 text-sm"
             >
               <option value="">— Choose a service —</option>
               {availableServices.map((s) => (
@@ -468,7 +530,7 @@ export default function EditProfilePage() {
               type="button"
               onClick={handleAddService}
               disabled={!serviceToAdd || enrichBusy}
-              className="rounded bg-black text-white px-4 py-2 text-sm font-medium hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+              className="rounded bg-primary text-primary-foreground px-4 py-2 text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
             >
               Add
             </button>
@@ -476,23 +538,25 @@ export default function EditProfilePage() {
         </div>
 
         {/* Expertise */}
-        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
+        <div className="rounded-lg border border-border p-6 bg-card">
           <h2 className="font-semibold mb-3">Expertise</h2>
-          <p className="text-xs text-zinc-500 mb-4">Your areas of expertise.</p>
+          <p className="text-xs text-muted-foreground mb-4">
+            Your areas of expertise.
+          </p>
 
           {attachedExpertise.length > 0 ? (
             <div className="flex flex-wrap gap-2 mb-4">
               {attachedExpertise.map((e) => (
                 <span
                   key={e.id}
-                  className="inline-flex items-center gap-2 rounded-full bg-zinc-100 dark:bg-zinc-800 px-3 py-1 text-sm"
+                  className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-sm"
                 >
                   {e.name}
                   <button
                     type="button"
                     onClick={() => handleRemoveExpertise(e.id)}
                     disabled={enrichBusy}
-                    className="text-zinc-500 hover:text-red-600 disabled:opacity-40"
+                    className="text-muted-foreground hover:text-destructive disabled:opacity-40"
                   >
                     ×
                   </button>
@@ -500,14 +564,16 @@ export default function EditProfilePage() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-zinc-500 mb-4">No expertise added yet.</p>
+            <p className="text-sm text-muted-foreground mb-4">
+              No expertise added yet.
+            </p>
           )}
 
           <div className="flex gap-2">
             <select
               value={expertiseToAdd}
               onChange={(e) => setExpertiseToAdd(e.target.value)}
-              className="flex-1 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm"
+              className="flex-1 rounded border border-input bg-background px-3 py-2 text-sm"
             >
               <option value="">— Choose expertise —</option>
               {availableExpertise.map((e) => (
@@ -520,7 +586,65 @@ export default function EditProfilePage() {
               type="button"
               onClick={handleAddExpertise}
               disabled={!expertiseToAdd || enrichBusy}
-              className="rounded bg-black text-white px-4 py-2 text-sm font-medium hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+              className="rounded bg-primary text-primary-foreground px-4 py-2 text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+            >
+              Add
+            </button>
+          </div>
+        </div>
+
+        {/* Locations */}
+        <div className="rounded-lg border border-border p-6 bg-card">
+          <div className="flex items-center gap-2 mb-1">
+            <MapPin className="h-4 w-4 text-[var(--gradient-2)]" />
+            <h2 className="font-semibold">Locations</h2>
+          </div>
+          <p className="text-xs text-muted-foreground mb-4">
+            Cities you serve. Customers can filter the directory by these.
+          </p>
+
+          {attachedLocations.length > 0 ? (
+            <div className="flex flex-wrap gap-2 mb-4">
+              {attachedLocations.map((l) => (
+                <Badge key={l.id} variant="outline" className="gap-2 py-1">
+                  <MapPin className="h-3 w-3" />
+                  {l.city}
+                  <span className="text-muted-foreground">· {l.state}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveLocation(l.id)}
+                    disabled={enrichBusy}
+                    className="text-muted-foreground hover:text-destructive disabled:opacity-40 ml-0.5"
+                  >
+                    ×
+                  </button>
+                </Badge>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground mb-4">
+              No locations added yet.
+            </p>
+          )}
+
+          <div className="flex gap-2">
+            <select
+              value={locationToAdd}
+              onChange={(e) => setLocationToAdd(e.target.value)}
+              className="flex-1 rounded border border-input bg-background px-3 py-2 text-sm"
+            >
+              <option value="">— Choose a location —</option>
+              {availableLocations.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.city} · {l.state}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={handleAddLocation}
+              disabled={!locationToAdd || enrichBusy}
+              className="rounded bg-primary text-primary-foreground px-4 py-2 text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
             >
               Add
             </button>
@@ -626,9 +750,9 @@ export default function EditProfilePage() {
         )}
 
         {/* Protected Contact */}
-        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
+        <div className="rounded-lg border border-border p-6 bg-card">
           <h2 className="font-semibold mb-1">Contact details</h2>
-          <p className="text-xs text-zinc-500 mb-4">
+          <p className="text-xs text-muted-foreground mb-4">
             These are shown only to customers who spend credits to unlock them.
           </p>
 
@@ -644,7 +768,7 @@ export default function EditProfilePage() {
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
                 placeholder="+91 98765 43210"
-                className="w-full rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
+                className="w-full rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
 
@@ -659,7 +783,7 @@ export default function EditProfilePage() {
                 value={contactWhatsapp}
                 onChange={(e) => setContactWhatsapp(e.target.value)}
                 placeholder="+91 98765 43210"
-                className="w-full rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
+                className="w-full rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
 
@@ -674,17 +798,17 @@ export default function EditProfilePage() {
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
                 placeholder="contact@example.com"
-                className="w-full rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
+                className="w-full rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
 
             {contactError && (
-              <div className="rounded bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+              <div className="rounded bg-destructive/10 border border-destructive/30 px-3 py-2 text-sm text-destructive">
                 {contactError}
               </div>
             )}
             {contactSuccess && (
-              <div className="rounded bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 px-3 py-2 text-sm text-green-700 dark:text-green-300">
+              <div className="rounded bg-success/10 border border-success/30 px-3 py-2 text-sm text-success">
                 {contactSuccess}
               </div>
             )}
@@ -693,7 +817,7 @@ export default function EditProfilePage() {
               type="button"
               onClick={handleSaveContact}
               disabled={contactSaving}
-              className="rounded bg-black text-white px-5 py-2 text-sm font-medium hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+              className="rounded bg-primary text-primary-foreground px-5 py-2 text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
             >
               {contactSaving ? "Saving…" : contact ? "Update contact" : "Save contact"}
             </button>

@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Search, X } from "lucide-react";
+import { MapPin, Search, X } from "lucide-react";
 import { listProfiles, type ProfileListItem } from "../lib/profile";
-import { listServices, listExpertise, type MasterItem } from "../lib/master";
+import {
+  listServices,
+  listExpertise,
+  listLocations,
+  type MasterItem,
+  type LocationItem,
+} from "../lib/master";
 import { ProfileCard } from "../components/profile-card";
 import { ProfileCardSkeleton } from "../components/ui/skeleton";
 import { Input } from "../components/ui/input";
@@ -17,16 +23,19 @@ export default function ProfilesDirectoryPage() {
 
   const [services, setServices] = useState<MasterItem[]>([]);
   const [expertise, setExpertise] = useState<MasterItem[]>([]);
+  const [locations, setLocations] = useState<LocationItem[]>([]);
 
   const [q, setQ] = useState("");
   const [serviceSlug, setServiceSlug] = useState("");
   const [expertiseSlug, setExpertiseSlug] = useState("");
+  const [city, setCity] = useState("");
 
   useEffect(() => {
-    Promise.all([listServices(), listExpertise()])
-      .then(([svcs, exp]) => {
+    Promise.all([listServices(), listExpertise(), listLocations()])
+      .then(([svcs, exp, locs]) => {
         setServices(svcs.items);
         setExpertise(exp.items);
+        setLocations(locs.items);
       })
       .catch(() => {
         /* ignore */
@@ -42,6 +51,7 @@ export default function ProfilesDirectoryPage() {
         q: q || undefined,
         service: serviceSlug || undefined,
         expertise: expertiseSlug || undefined,
+        city: city || undefined,
       });
       setProfiles(res.items);
       setTotal(res.total);
@@ -50,7 +60,7 @@ export default function ProfilesDirectoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [q, serviceSlug, expertiseSlug]);
+  }, [q, serviceSlug, expertiseSlug, city]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -63,20 +73,22 @@ export default function ProfilesDirectoryPage() {
     setQ("");
     setServiceSlug("");
     setExpertiseSlug("");
+    setCity("");
   };
 
   const clearSearch = () => setQ("");
   const clearService = () => setServiceSlug("");
   const clearExpertise = () => setExpertiseSlug("");
+  const clearCity = () => setCity("");
 
-  const hasFilters = !!(q || serviceSlug || expertiseSlug);
+  const hasFilters = !!(q || serviceSlug || expertiseSlug || city);
 
   const serviceLabel = services.find((s) => s.slug === serviceSlug)?.name;
   const expertiseLabel = expertise.find((e) => e.slug === expertiseSlug)?.name;
+  const cityLabel = city || undefined;
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* Header with gradient mesh */}
       <section className="relative overflow-hidden border-b border-border">
         <div className="absolute inset-0 -z-10">
           <div className="absolute top-[-60%] left-[10%] w-[500px] h-[500px] rounded-full bg-gradient-to-br from-[var(--gradient-1)] to-[var(--gradient-2)] opacity-10 blur-[120px]" />
@@ -91,9 +103,8 @@ export default function ProfilesDirectoryPage() {
             Discover artists, experts and service providers.
           </p>
 
-          {/* Search + Filters */}
           <div className="rounded-xl border border-border bg-card/70 glass p-4 shadow-sm">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
@@ -139,9 +150,21 @@ export default function ProfilesDirectoryPage() {
                   </option>
                 ))}
               </select>
+
+              <select
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="h-11 rounded-lg border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">All cities</option>
+                {locations.map((l) => (
+                  <option key={l.id} value={l.city}>
+                    {l.city}, {l.state}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            {/* Active filters + count */}
             <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-border">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm text-muted-foreground">
@@ -152,7 +175,9 @@ export default function ProfilesDirectoryPage() {
 
                 {q && (
                   <Badge variant="secondary" className="gap-1 pr-1">
-                    <span className="truncate max-w-[120px]">&ldquo;{q}&rdquo;</span>
+                    <span className="truncate max-w-[120px]">
+                      &ldquo;{q}&rdquo;
+                    </span>
                     <button
                       onClick={clearSearch}
                       className="ml-0.5 hover:text-destructive transition-colors"
@@ -186,6 +211,19 @@ export default function ProfilesDirectoryPage() {
                     </button>
                   </Badge>
                 )}
+                {cityLabel && (
+                  <Badge variant="secondary" className="gap-1 pr-1">
+                    <MapPin className="h-3 w-3" />
+                    {cityLabel}
+                    <button
+                      onClick={clearCity}
+                      className="ml-0.5 hover:text-destructive transition-colors"
+                      aria-label="Remove city filter"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                )}
               </div>
 
               {hasFilters && (
@@ -201,7 +239,6 @@ export default function ProfilesDirectoryPage() {
         </div>
       </section>
 
-      {/* Results */}
       <section className="max-w-5xl mx-auto w-full px-4 py-10">
         {error && (
           <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive mb-6">

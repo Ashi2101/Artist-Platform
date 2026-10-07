@@ -1,5 +1,6 @@
 import { apiRequest } from "./api";
 import type { MediaItem } from "./media";
+import type { LocationItem } from "./master";
 
 export type ProfileVisibility = "public" | "private";
 
@@ -19,6 +20,7 @@ export interface Profile {
 export interface ProfileListItem extends Profile {
   services: Array<{ id: string; name: string; slug: string }>;
   expertise: Array<{ id: string; name: string; slug: string }>;
+  locations: LocationItem[];
 }
 
 export interface ProfileListResponse {
@@ -74,6 +76,7 @@ export interface ListProfilesParams {
   q?: string;
   service?: string;
   expertise?: string;
+  city?: string;
 }
 
 export function listProfiles(params: ListProfilesParams = {}) {
@@ -83,6 +86,7 @@ export function listProfiles(params: ListProfilesParams = {}) {
   if (params.q && params.q.trim()) qs.set("q", params.q.trim());
   if (params.service) qs.set("service", params.service);
   if (params.expertise) qs.set("expertise", params.expertise);
+  if (params.city) qs.set("city", params.city);
   const q = qs.toString();
   return apiRequest<ProfileListResponse>(`/api/profile${q ? `?${q}` : ""}`);
 }
@@ -92,6 +96,7 @@ export function listProfiles(params: ListProfilesParams = {}) {
 export interface ProfileDetails extends Profile {
   services: Array<{ id: string; name: string; slug: string }>;
   expertise: Array<{ id: string; name: string; slug: string }>;
+  locations: LocationItem[];
 }
 
 export function getProfileDetailsBySlug(slug: string) {
@@ -148,6 +153,40 @@ export function detachExpertise(
   );
 }
 
+// ============== LOCATIONS ==============
+
+export function listProfileLocations(profileId: string) {
+  return apiRequest<{ items: LocationItem[] }>(
+    `/api/profile/${encodeURIComponent(profileId)}/locations`,
+  );
+}
+
+export function attachLocation(
+  token: string,
+  profileId: string,
+  locationId: string,
+) {
+  return apiRequest<{ id: string; location: LocationItem }>(
+    `/api/profile/${encodeURIComponent(profileId)}/locations`,
+    {
+      method: "POST",
+      token,
+      body: JSON.stringify({ locationId }),
+    },
+  );
+}
+
+export function detachLocation(
+  token: string,
+  profileId: string,
+  locationId: string,
+) {
+  return apiRequest<{ ok: true }>(
+    `/api/profile/${encodeURIComponent(profileId)}/locations/${encodeURIComponent(locationId)}`,
+    { method: "DELETE", token },
+  );
+}
+
 // ============== AWARDS / ACHIEVEMENTS / PROJECTS ==============
 
 export interface ChildItem {
@@ -162,7 +201,6 @@ export interface AwardItem extends ChildItem {}
 export interface AchievementItem extends ChildItem {}
 export interface ProjectItem extends ChildItem {}
 
-// Extend ProfileDetails
 export interface ProfileDetailsFull extends ProfileDetails {
   awards: AwardItem[];
   achievements: AchievementItem[];
@@ -177,11 +215,15 @@ export function getProfileDetailsFullBySlug(slug: string) {
   );
 }
 
-// Awards
-export function addAward(token: string, profileId: string, input: { title: string; description?: string }) {
-  return apiRequest<AwardItem>(`/api/profile/${encodeURIComponent(profileId)}/awards`, {
-    method: "POST", token, body: JSON.stringify(input),
-  });
+export function addAward(
+  token: string,
+  profileId: string,
+  input: { title: string; description?: string },
+) {
+  return apiRequest<AwardItem>(
+    `/api/profile/${encodeURIComponent(profileId)}/awards`,
+    { method: "POST", token, body: JSON.stringify(input) },
+  );
 }
 export function removeAward(token: string, profileId: string, awardId: string) {
   return apiRequest<{ ok: true }>(
@@ -190,26 +232,42 @@ export function removeAward(token: string, profileId: string, awardId: string) {
   );
 }
 
-// Achievements
-export function addAchievement(token: string, profileId: string, input: { title: string; description?: string }) {
-  return apiRequest<AchievementItem>(`/api/profile/${encodeURIComponent(profileId)}/achievements`, {
-    method: "POST", token, body: JSON.stringify(input),
-  });
+export function addAchievement(
+  token: string,
+  profileId: string,
+  input: { title: string; description?: string },
+) {
+  return apiRequest<AchievementItem>(
+    `/api/profile/${encodeURIComponent(profileId)}/achievements`,
+    { method: "POST", token, body: JSON.stringify(input) },
+  );
 }
-export function removeAchievement(token: string, profileId: string, achievementId: string) {
+export function removeAchievement(
+  token: string,
+  profileId: string,
+  achievementId: string,
+) {
   return apiRequest<{ ok: true }>(
     `/api/profile/${encodeURIComponent(profileId)}/achievements/${encodeURIComponent(achievementId)}`,
     { method: "DELETE", token },
   );
 }
 
-// Projects
-export function addProject(token: string, profileId: string, input: { title: string; description?: string; link?: string }) {
-  return apiRequest<ProjectItem>(`/api/profile/${encodeURIComponent(profileId)}/projects`, {
-    method: "POST", token, body: JSON.stringify(input),
-  });
+export function addProject(
+  token: string,
+  profileId: string,
+  input: { title: string; description?: string; link?: string },
+) {
+  return apiRequest<ProjectItem>(
+    `/api/profile/${encodeURIComponent(profileId)}/projects`,
+    { method: "POST", token, body: JSON.stringify(input) },
+  );
 }
-export function removeProject(token: string, profileId: string, projectId: string) {
+export function removeProject(
+  token: string,
+  profileId: string,
+  projectId: string,
+) {
   return apiRequest<{ ok: true }>(
     `/api/profile/${encodeURIComponent(profileId)}/projects/${encodeURIComponent(projectId)}`,
     { method: "DELETE", token },
