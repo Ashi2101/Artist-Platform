@@ -321,6 +321,9 @@ export async function listProfiles(options: ListProfilesOptions = {}) {
             location: { select: LOCATION_SELECT },
           },
         },
+        reviews: {
+          select: { rating: true },
+        },
       },
       orderBy: { createdAt: "desc" },
       take,
@@ -330,21 +333,33 @@ export async function listProfiles(options: ListProfilesOptions = {}) {
   ]);
 
   return {
-    items: items.map((p) => ({
-      id: p.id,
-      userId: p.userId,
-      displayName: p.displayName,
-      slug: p.slug,
-      bio: p.bio,
-      imageUrl: p.imageUrl,
-      visibility: p.visibility,
-      status: p.status,
-      createdAt: p.createdAt,
-      updatedAt: p.updatedAt,
-      services: p.services.map((sp) => sp.service),
-      expertise: p.expertise.map((ep) => ep.expertise),
-      locations: p.profileConnections.map((pc) => pc.location),
-    })),
+    items: items.map((p) => {
+      const reviewCount = p.reviews.length;
+      const ratingAverage =
+        reviewCount > 0
+          ? Math.round(
+              (p.reviews.reduce((acc, r) => acc + r.rating, 0) / reviewCount) * 10,
+            ) / 10
+          : null;
+
+      return {
+        id: p.id,
+        userId: p.userId,
+        displayName: p.displayName,
+        slug: p.slug,
+        bio: p.bio,
+        imageUrl: p.imageUrl,
+        visibility: p.visibility,
+        status: p.status,
+        createdAt: p.createdAt,
+        updatedAt: p.updatedAt,
+        services: p.services.map((sp) => sp.service),
+        expertise: p.expertise.map((ep) => ep.expertise),
+        locations: p.profileConnections.map((pc) => pc.location),
+        ratingAverage,
+        ratingCount: reviewCount,
+      };
+    }),
     total,
     skip,
     take,
@@ -559,8 +574,29 @@ export async function getProfileDetailsBySlug(slug: string) {
         },
         orderBy: { uploadedAt: "desc" },
       },
+      reviews: {
+        select: {
+          id: true,
+          rating: true,
+          comment: true,
+          createdAt: true,
+          updatedAt: true,
+          reviewer: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              profile: {
+                select: { imageUrl: true, slug: true },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      },
       _count: {
-        select: { protectedContacts: true },
+        select: { protectedContacts: true, reviews: true },
       },
     },
   });
@@ -569,7 +605,15 @@ export async function getProfileDetailsBySlug(slug: string) {
     throw new ProfileError(ProfileErrorCodes.NOT_FOUND, "Profile not found");
   }
 
-  const { _count, ...rest } = profile;
+  const { _count, reviews, ...rest } = profile;
+
+  const ratingCount = _count.reviews;
+  const ratingAverage =
+    ratingCount > 0
+      ? Math.round(
+          (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length) * 10,
+        ) / 10
+      : null;
 
   return {
     ...rest,
@@ -583,6 +627,9 @@ export async function getProfileDetailsBySlug(slug: string) {
       ...m,
       url: `/uploads/${m.storageKey}`,
     })),
+    reviews,
+    ratingAverage,
+    ratingCount,
     hasProtectedContact: _count.protectedContacts > 0,
   };
 }

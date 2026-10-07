@@ -20,6 +20,13 @@ import {
   removeProfileImage,
 } from "../services/profile.service";
 import {
+  createReview,
+  updateReview,
+  deleteReview,
+  getMyReview,
+  listProfileReviews,
+} from "../services/review.service";
+import {
   attachLocation,
   detachLocation,
   listProfileLocations,
@@ -518,5 +525,88 @@ router.delete(
     }
   },
 );
+// ============== REVIEWS ==============
 
+router.get(
+  "/:id/reviews",
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const skip = Number(req.query.skip) || 0;
+      const take = Number(req.query.take) || 20;
+      const result = await listProfileReviews(profileId, { skip, take });
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.get(
+  "/:id/reviews/me",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const review = await getMyReview(req.user!.userId, profileId);
+      res.json({ success: true, data: review });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.post(
+  "/:id/reviews",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const { rating, comment } = req.body ?? {};
+      const review = await createReview(req.user!.userId, profileId, {
+        rating,
+        comment,
+      });
+      res.status(201).json({ success: true, data: review });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.patch(
+  "/:id/reviews/:reviewId",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const reviewId = String(req.params.reviewId);
+      const { rating, comment } = req.body ?? {};
+      const review = await updateReview(req.user!.userId, reviewId, {
+        rating,
+        comment,
+      });
+      res.json({ success: true, data: review });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.delete(
+  "/:id/reviews/:reviewId",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const reviewId = String(req.params.reviewId);
+      const result = await deleteReview(
+        req.user!.userId,
+        req.user!.role,
+        reviewId,
+      );
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 export default router;

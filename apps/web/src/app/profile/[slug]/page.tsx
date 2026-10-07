@@ -29,6 +29,7 @@ import { ContactSidebar } from "../../components/contact-sidebar";
 import { Lightbox } from "../../components/ui/lightbox";
 import { Skeleton } from "../../components/ui/skeleton";
 import { Badge } from "../../components/ui/badge";
+import { ReviewsSection } from "../../components/reviews-section";
 
 function SectionHeader({
   icon: Icon,
@@ -350,6 +351,18 @@ export default function PublicProfilePage() {
                 </ul>
               </div>
             )}
+
+            {/* Reviews */}
+            <ReviewsSection
+              profileId={profile.id}
+              profileOwnerUserId={profile.userId}
+              token={token ?? null}
+              currentUserId={user?.id ?? null}
+              currentUserRole={user?.role ?? null}
+              initialAverage={profile.ratingAverage}
+              initialCount={profile.ratingCount}
+              initialReviews={profile.reviews}
+            />
 
             {/* Portfolio Images */}
             {portfolioImages.length > 0 && (

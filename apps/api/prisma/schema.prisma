@@ -22,6 +22,7 @@ model User {
   creditLedger    CreditLedger[]
   profileAccesses ProfileAccess[] // as viewer
   blogPosts       BlogPost[] // blog posts written by this user
+  reviewsWritten  Review[]   // reviews this user has written
 }
 
 // Profile (profile owner / user)
@@ -49,6 +50,7 @@ model Profile {
   profileConnections ProfileConnection[]
   protectedContacts  ProtectedContact[]
   creditLedgers      CreditLedger[]
+  reviews            Review[]
 }
 
 // Category (master data)
@@ -330,6 +332,23 @@ model BlogPost {
   categoryId  String?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
+}
+
+// Reviews & ratings from customers
+model Review {
+  id         String   @id @default(cuid())
+  profile    Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  profileId  String
+  reviewer   User     @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewerId String
+  rating     Int      // 1-5
+  comment    String?  @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([profileId, reviewerId])
+  @@index([profileId])
+  @@index([reviewerId])
 }
 
 generator client {

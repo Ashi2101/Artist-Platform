@@ -5,6 +5,7 @@ import { ArrowRight, MapPin } from "lucide-react";
 import type { ProfileListItem } from "../lib/profile";
 import { Badge } from "./ui/badge";
 import { cn } from "../lib/utils";
+import { RatingBadge } from "./ui/star-rating";
 
 interface ProfileCardProps {
   profile: ProfileListItem;
@@ -64,6 +65,15 @@ export function ProfileCard({ profile, className }: ProfileCardProps) {
               {profile.bio}
             </p>
           )}
+          {(profile.ratingCount > 0 || profile.ratingAverage !== null) && (
+  <div className="mt-2">
+    <RatingBadge
+      average={profile.ratingAverage}
+      count={profile.ratingCount}
+      size="sm"
+    />
+  </div>
+)}
         </div>
       </div>
 

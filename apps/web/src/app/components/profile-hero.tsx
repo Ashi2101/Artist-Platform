@@ -5,6 +5,7 @@ import { Copy, Check, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ProfileDetailsFull } from "../lib/profile";
 import { Badge } from "./ui/badge";
+import { RatingBadge } from "./ui/star-rating";
 
 interface ProfileHeroProps {
   profile: ProfileDetailsFull;
@@ -86,6 +87,15 @@ export function ProfileHero({ profile, isOwnProfile }: ProfileHeroProps) {
             <p className="text-sm text-muted-foreground font-mono mt-1">
               /{profile.slug}
             </p>
+            {profile.ratingCount > 0 && (
+  <div className="mt-3">
+    <RatingBadge
+      average={profile.ratingAverage}
+      count={profile.ratingCount}
+      size="md"
+    />
+  </div>
+)}
             {isOwnProfile && (
               <Badge variant="gradient" className="mt-2">
                 Your profile

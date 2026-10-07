@@ -1,6 +1,7 @@
 import { apiRequest } from "./api";
 import type { MediaItem } from "./media";
 import type { LocationItem } from "./master";
+import type { ReviewItem } from "./review";
 
 export type ProfileVisibility = "public" | "private";
 
@@ -21,6 +22,8 @@ export interface ProfileListItem extends Profile {
   services: Array<{ id: string; name: string; slug: string }>;
   expertise: Array<{ id: string; name: string; slug: string }>;
   locations: LocationItem[];
+  ratingAverage: number | null;
+  ratingCount: number;
 }
 
 export interface ProfileListResponse {
@@ -206,6 +209,9 @@ export interface ProfileDetailsFull extends ProfileDetails {
   achievements: AchievementItem[];
   projects: ProjectItem[];
   media: MediaItem[];
+  reviews: ReviewItem[];
+  ratingAverage: number | null;
+  ratingCount: number;
   hasProtectedContact: boolean;
 }
 
