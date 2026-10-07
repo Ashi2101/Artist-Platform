@@ -13,6 +13,12 @@ import {
   addExpertiseToProfile,
   removeExpertiseFromProfile,
   getProfileDetailsBySlug,
+  addAward,
+  removeAward,
+  addAchievement,
+  removeAchievement,
+  addProject,
+  removeProject,
 } from "../services/profile.service";
 
 const router = Router();
@@ -230,5 +236,99 @@ router.delete(
     }
   },
 );
+// ============== AWARDS ==============
 
+router.post(
+  "/:id/awards",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const { title, description } = req.body ?? {};
+      const award = await addAward(req.user!.userId, profileId, { title, description });
+      res.status(201).json({ success: true, data: award });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.delete(
+  "/:id/awards/:awardId",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const awardId = String(req.params.awardId);
+      const result = await removeAward(req.user!.userId, profileId, awardId);
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// ============== ACHIEVEMENTS ==============
+
+router.post(
+  "/:id/achievements",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const { title, description } = req.body ?? {};
+      const ach = await addAchievement(req.user!.userId, profileId, { title, description });
+      res.status(201).json({ success: true, data: ach });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.delete(
+  "/:id/achievements/:achievementId",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const achievementId = String(req.params.achievementId);
+      const result = await removeAchievement(req.user!.userId, profileId, achievementId);
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// ============== PROJECTS ==============
+
+router.post(
+  "/:id/projects",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const { title, description, link } = req.body ?? {};
+      const project = await addProject(req.user!.userId, profileId, { title, description, link });
+      res.status(201).json({ success: true, data: project });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.delete(
+  "/:id/projects/:projectId",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const projectId = String(req.params.projectId);
+      const result = await removeProject(req.user!.userId, profileId, projectId);
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 export default router;

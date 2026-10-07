@@ -426,6 +426,18 @@ export async function getProfileDetailsBySlug(slug: string) {
           expertise: { select: { id: true, name: true, slug: true } },
         },
       },
+      awards: {
+        select: { id: true, title: true, description: true, createdAt: true },
+        orderBy: { createdAt: "desc" },
+      },
+      achievements: {
+        select: { id: true, title: true, description: true, createdAt: true },
+        orderBy: { createdAt: "desc" },
+      },
+      projects: {
+        select: { id: true, title: true, description: true, link: true, createdAt: true },
+        orderBy: { createdAt: "desc" },
+      },
     },
   });
 
@@ -445,5 +457,164 @@ export async function getProfileDetailsBySlug(slug: string) {
     updatedAt: profile.updatedAt,
     services: profile.services.map((sp) => sp.service),
     expertise: profile.expertise.map((ep) => ep.expertise),
+    awards: profile.awards,
+    achievements: profile.achievements,
+    projects: profile.projects,
   };
+}
+// ============== AWARDS / ACHIEVEMENTS / PROJECTS ==============
+
+interface ChildInput {
+  title?: string;
+  description?: string;
+  link?: string;
+}
+
+function validateTitle(raw: unknown): string {
+  const t = typeof raw === "string" ? raw.trim() : "";
+  if (t.length < 1 || t.length > 200) {
+    throw new ProfileError(
+      ProfileErrorCodes.INVALID_INPUT,
+      "Title must be 1-200 characters",
+    );
+  }
+  return t;
+}
+
+function validateDescription(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  const d = typeof raw === "string" ? raw.trim() : "";
+  if (d.length === 0) return null;
+  if (d.length > 1000) {
+    throw new ProfileError(
+      ProfileErrorCodes.INVALID_INPUT,
+      "Description must be at most 1000 characters",
+    );
+  }
+  return d;
+}
+
+function validateLink(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  const l = typeof raw === "string" ? raw.trim() : "";
+  if (l.length === 0) return null;
+  if (l.length > 500) {
+    throw new ProfileError(
+      ProfileErrorCodes.INVALID_INPUT,
+      "Link must be at most 500 characters",
+    );
+  }
+  return l;
+}
+
+// ---- AWARDS ----
+
+export async function addAward(userId: string, profileId: string, input: ChildInput) {
+  await assertOwnership(userId, profileId);
+  const title = validateTitle(input.title);
+  const description = validateDescription(input.description);
+
+  const existing = await prisma.award.findUnique({
+    where: { profileId_title: { profileId, title } },
+    select: { id: true },
+  });
+  if (existing) {
+    throw new ProfileError(
+      ProfileErrorCodes.ALREADY_EXISTS,
+      "An award with this title already exists",
+    );
+  }
+
+  return prisma.award.create({
+    data: { profileId, title, description },
+    select: { id: true, title: true, description: true, createdAt: true },
+  });
+}
+
+export async function removeAward(userId: string, profileId: string, awardId: string) {
+  await assertOwnership(userId, profileId);
+  const existing = await prisma.award.findUnique({
+    where: { id: awardId },
+    select: { id: true, profileId: true },
+  });
+  if (!existing || existing.profileId !== profileId) {
+    throw new ProfileError(ProfileErrorCodes.NOT_FOUND, "Award not found");
+  }
+  await prisma.award.delete({ where: { id: awardId } });
+  return { ok: true as const };
+}
+
+// ---- ACHIEVEMENTS ----
+
+export async function addAchievement(userId: string, profileId: string, input: ChildInput) {
+  await assertOwnership(userId, profileId);
+  const title = validateTitle(input.title);
+  const description = validateDescription(input.description);
+
+  const existing = await prisma.achievement.findUnique({
+    where: { profileId_title: { profileId, title } },
+    select: { id: true },
+  });
+  if (existing) {
+    throw new ProfileError(
+      ProfileErrorCodes.ALREADY_EXISTS,
+      "An achievement with this title already exists",
+    );
+  }
+
+  return prisma.achievement.create({
+    data: { profileId, title, description },
+    select: { id: true, title: true, description: true, createdAt: true },
+  });
+}
+
+export async function removeAchievement(userId: string, profileId: string, achievementId: string) {
+  await assertOwnership(userId, profileId);
+  const existing = await prisma.achievement.findUnique({
+    where: { id: achievementId },
+    select: { id: true, profileId: true },
+  });
+  if (!existing || existing.profileId !== profileId) {
+    throw new ProfileError(ProfileErrorCodes.NOT_FOUND, "Achievement not found");
+  }
+  await prisma.achievement.delete({ where: { id: achievementId } });
+  return { ok: true as const };
+}
+
+// ---- PROJECTS ----
+
+export async function addProject(userId: string, profileId: string, input: ChildInput) {
+  await assertOwnership(userId, profileId);
+  const title = validateTitle(input.title);
+  const description = validateDescription(input.description);
+  const link = validateLink(input.link);
+
+  const existing = await prisma.project.findUnique({
+    where: { profileId_title: { profileId, title } },
+    select: { id: true },
+  });
+  if (existing) {
+    throw new ProfileError(
+      ProfileErrorCodes.ALREADY_EXISTS,
+      "A project with this title already exists",
+    );
+  }
+
+  return prisma.project.create({
+    data: { profileId, title, description, link },
+    select: { id: true, title: true, description: true, link: true, createdAt: true },
+  });
+}
+
+export async function removeProject(userId: string, profileId: string, projectId: string) {
+  await assertOwnership(userId, profileId);
+  const existing = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { id: true, profileId: true },
+  });
+  if (!existing || existing.profileId !== profileId) {
+    throw new ProfileError(ProfileErrorCodes.NOT_FOUND, "Project not found");
+  }
+  await prisma.project.delete({ where: { id: projectId } });
+  return { ok: true as const };
 }

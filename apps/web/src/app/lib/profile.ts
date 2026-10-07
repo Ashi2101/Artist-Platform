@@ -128,3 +128,68 @@ export function detachExpertise(
     { method: "DELETE", token },
   );
 }
+// ============== AWARDS / ACHIEVEMENTS / PROJECTS ==============
+
+export interface ChildItem {
+  id: string;
+  title: string;
+  description: string | null;
+  link?: string | null;
+  createdAt: string;
+}
+
+export interface AwardItem extends ChildItem {}
+export interface AchievementItem extends ChildItem {}
+export interface ProjectItem extends ChildItem {}
+
+// Extend ProfileDetails
+export interface ProfileDetailsFull extends ProfileDetails {
+  awards: AwardItem[];
+  achievements: AchievementItem[];
+  projects: ProjectItem[];
+}
+
+export function getProfileDetailsFullBySlug(slug: string) {
+  return apiRequest<ProfileDetailsFull>(
+    `/api/profile/slug/${encodeURIComponent(slug)}/details`,
+  );
+}
+
+// Awards
+export function addAward(token: string, profileId: string, input: { title: string; description?: string }) {
+  return apiRequest<AwardItem>(`/api/profile/${encodeURIComponent(profileId)}/awards`, {
+    method: "POST", token, body: JSON.stringify(input),
+  });
+}
+export function removeAward(token: string, profileId: string, awardId: string) {
+  return apiRequest<{ ok: true }>(
+    `/api/profile/${encodeURIComponent(profileId)}/awards/${encodeURIComponent(awardId)}`,
+    { method: "DELETE", token },
+  );
+}
+
+// Achievements
+export function addAchievement(token: string, profileId: string, input: { title: string; description?: string }) {
+  return apiRequest<AchievementItem>(`/api/profile/${encodeURIComponent(profileId)}/achievements`, {
+    method: "POST", token, body: JSON.stringify(input),
+  });
+}
+export function removeAchievement(token: string, profileId: string, achievementId: string) {
+  return apiRequest<{ ok: true }>(
+    `/api/profile/${encodeURIComponent(profileId)}/achievements/${encodeURIComponent(achievementId)}`,
+    { method: "DELETE", token },
+  );
+}
+
+// Projects
+export function addProject(token: string, profileId: string, input: { title: string; description?: string; link?: string }) {
+  return apiRequest<ProjectItem>(`/api/profile/${encodeURIComponent(profileId)}/projects`, {
+    method: "POST", token, body: JSON.stringify(input),
+  });
+}
+export function removeProject(token: string, profileId: string, projectId: string) {
+  return apiRequest<{ ok: true }>(
+    `/api/profile/${encodeURIComponent(profileId)}/projects/${encodeURIComponent(projectId)}`,
+    { method: "DELETE", token },
+  );
+}
