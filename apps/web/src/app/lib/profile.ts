@@ -68,3 +68,63 @@ export function listProfiles(params?: { skip?: number; take?: number }) {
   const q = qs.toString();
   return apiRequest<ProfileListResponse>(`/api/profile${q ? `?${q}` : ""}`);
 }
+// ============== ENRICHMENT ==============
+
+export interface ProfileDetails extends Profile {
+  services: Array<{ id: string; name: string; slug: string }>;
+  expertise: Array<{ id: string; name: string; slug: string }>;
+}
+
+export function getProfileDetailsBySlug(slug: string) {
+  return apiRequest<ProfileDetails>(
+    `/api/profile/slug/${encodeURIComponent(slug)}/details`,
+  );
+}
+
+export function attachService(token: string, profileId: string, serviceId: string) {
+  return apiRequest<{ ok: true; profileId: string; attachedId: string }>(
+    `/api/profile/${encodeURIComponent(profileId)}/services`,
+    {
+      method: "POST",
+      token,
+      body: JSON.stringify({ serviceId }),
+    },
+  );
+}
+
+export function detachService(
+  token: string,
+  profileId: string,
+  serviceId: string,
+) {
+  return apiRequest<{ ok: true }>(
+    `/api/profile/${encodeURIComponent(profileId)}/services/${encodeURIComponent(serviceId)}`,
+    { method: "DELETE", token },
+  );
+}
+
+export function attachExpertise(
+  token: string,
+  profileId: string,
+  expertiseId: string,
+) {
+  return apiRequest<{ ok: true; profileId: string; attachedId: string }>(
+    `/api/profile/${encodeURIComponent(profileId)}/expertise`,
+    {
+      method: "POST",
+      token,
+      body: JSON.stringify({ expertiseId }),
+    },
+  );
+}
+
+export function detachExpertise(
+  token: string,
+  profileId: string,
+  expertiseId: string,
+) {
+  return apiRequest<{ ok: true }>(
+    `/api/profile/${encodeURIComponent(profileId)}/expertise/${encodeURIComponent(expertiseId)}`,
+    { method: "DELETE", token },
+  );
+}
