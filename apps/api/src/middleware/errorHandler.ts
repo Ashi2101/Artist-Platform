@@ -7,6 +7,7 @@ import {
 } from "../services/subscription.service";
 import { CreditError, CreditErrorCodes } from "../services/credit.service";
 import { PaymentError, PaymentErrorCodes } from "../services/payment.service";
+import { AdminError, AdminErrorCodes } from "../services/admin.service";
 
 const STATUS_BY_CODE: Record<string, number> = {
   [AuthErrorCodes.INVALID_INPUT]: 400,
@@ -34,7 +35,8 @@ export function errorHandler(
     err instanceof ProfileError ||
     err instanceof SubscriptionError ||
     err instanceof CreditError ||
-    err instanceof PaymentError
+    err instanceof PaymentError ||
+    err instanceof AdminError
   ) {
     const status = STATUS_BY_CODE[err.code] ?? 400;
     res.status(status).json({
