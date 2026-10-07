@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import Link from "next/link";
+import { Search, X } from "lucide-react";
 import { listProfiles, type ProfileListItem } from "../lib/profile";
 import { listServices, listExpertise, type MasterItem } from "../lib/master";
+import { ProfileCard } from "../components/profile-card";
+import { ProfileCardSkeleton } from "../components/ui/skeleton";
+import { Input } from "../components/ui/input";
+import { Badge } from "../components/ui/badge";
 
 export default function ProfilesDirectoryPage() {
   const [profiles, setProfiles] = useState<ProfileListItem[]>([]);
@@ -61,168 +65,184 @@ export default function ProfilesDirectoryPage() {
     setExpertiseSlug("");
   };
 
+  const clearSearch = () => setQ("");
+  const clearService = () => setServiceSlug("");
+  const clearExpertise = () => setExpertiseSlug("");
+
   const hasFilters = !!(q || serviceSlug || expertiseSlug);
 
+  const serviceLabel = services.find((s) => s.slug === serviceSlug)?.name;
+  const expertiseLabel = expertise.find((e) => e.slug === expertiseSlug)?.name;
+
   return (
-    <div className="flex flex-1 flex-col px-4 py-12">
-      <div className="max-w-5xl mx-auto w-full">
-        <h1 className="text-3xl font-semibold mb-2">Browse profiles</h1>
-        <p className="text-zinc-600 dark:text-zinc-400 mb-8">
-          Find artists, experts and service providers.
-        </p>
-
-        {/* Filters */}
-        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 bg-white dark:bg-zinc-900 mb-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <input
-              type="text"
-              placeholder="Search name or bio…"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              className="rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
-            />
-            <select
-              value={serviceSlug}
-              onChange={(e) => setServiceSlug(e.target.value)}
-              className="rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
-            >
-              <option value="">All services</option>
-              {services.map((s) => (
-                <option key={s.id} value={s.slug}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={expertiseSlug}
-              onChange={(e) => setExpertiseSlug(e.target.value)}
-              className="rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
-            >
-              <option value="">All expertise</option>
-              {expertise.map((e) => (
-                <option key={e.id} value={e.slug}>
-                  {e.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center justify-between mt-3">
-            <p className="text-xs text-zinc-500">
-              {loading
-                ? "Loading…"
-                : `${total} profile${total === 1 ? "" : "s"} found`}
-            </p>
-            {hasFilters && (
-              <button
-                onClick={clearFilters}
-                className="text-xs underline text-zinc-600 dark:text-zinc-400"
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
+    <div className="flex flex-1 flex-col">
+      {/* Header with gradient mesh */}
+      <section className="relative overflow-hidden border-b border-border">
+        <div className="absolute inset-0 -z-10">
+          <div className="absolute top-[-60%] left-[10%] w-[500px] h-[500px] rounded-full bg-gradient-to-br from-[var(--gradient-1)] to-[var(--gradient-2)] opacity-10 blur-[120px]" />
+          <div className="absolute top-[-40%] right-[5%] w-[500px] h-[500px] rounded-full bg-gradient-to-br from-[var(--gradient-2)] to-[var(--gradient-3)] opacity-10 blur-[140px]" />
         </div>
 
+        <div className="max-w-5xl mx-auto px-4 py-12">
+          <h1 className="text-4xl font-bold tracking-tight mb-2">
+            Browse profiles
+          </h1>
+          <p className="text-muted-foreground mb-8">
+            Discover artists, experts and service providers.
+          </p>
+
+          {/* Search + Filters */}
+          <div className="rounded-xl border border-border bg-card/70 glass p-4 shadow-sm">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <Input
+                  type="text"
+                  placeholder="Search name or bio…"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  className="pl-10 pr-9 h-11"
+                />
+                {q && (
+                  <button
+                    onClick={clearSearch}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              <select
+                value={serviceSlug}
+                onChange={(e) => setServiceSlug(e.target.value)}
+                className="h-11 rounded-lg border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">All services</option>
+                {services.map((s) => (
+                  <option key={s.id} value={s.slug}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={expertiseSlug}
+                onChange={(e) => setExpertiseSlug(e.target.value)}
+                className="h-11 rounded-lg border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">All expertise</option>
+                {expertise.map((e) => (
+                  <option key={e.id} value={e.slug}>
+                    {e.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Active filters + count */}
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-border">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-muted-foreground">
+                  {loading
+                    ? "Searching…"
+                    : `${total} profile${total === 1 ? "" : "s"}`}
+                </span>
+
+                {q && (
+                  <Badge variant="secondary" className="gap-1 pr-1">
+                    <span className="truncate max-w-[120px]">&ldquo;{q}&rdquo;</span>
+                    <button
+                      onClick={clearSearch}
+                      className="ml-0.5 hover:text-destructive transition-colors"
+                      aria-label="Remove search"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                )}
+                {serviceLabel && (
+                  <Badge variant="secondary" className="gap-1 pr-1">
+                    {serviceLabel}
+                    <button
+                      onClick={clearService}
+                      className="ml-0.5 hover:text-destructive transition-colors"
+                      aria-label="Remove service filter"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                )}
+                {expertiseLabel && (
+                  <Badge variant="secondary" className="gap-1 pr-1">
+                    {expertiseLabel}
+                    <button
+                      onClick={clearExpertise}
+                      className="ml-0.5 hover:text-destructive transition-colors"
+                      aria-label="Remove expertise filter"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                )}
+              </div>
+
+              {hasFilters && (
+                <button
+                  onClick={clearFilters}
+                  className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-4 transition-colors"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Results */}
+      <section className="max-w-5xl mx-auto w-full px-4 py-10">
         {error && (
-          <div className="rounded bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-3 py-2 text-sm text-red-700 dark:text-red-300 mb-4">
+          <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive mb-6">
             {error}
           </div>
         )}
 
-        {!loading && profiles.length === 0 && (
-          <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-12 text-center bg-white dark:bg-zinc-900">
-            <p className="text-zinc-500">No profiles match your search.</p>
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <ProfileCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : profiles.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border bg-card/50 p-16 text-center">
+            <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-gradient-to-br from-[var(--gradient-1)] to-[var(--gradient-2)] flex items-center justify-center opacity-80">
+              <Search className="h-6 w-6 text-white" />
+            </div>
+            <h3 className="text-lg font-semibold mb-1">No profiles found</h3>
+            <p className="text-sm text-muted-foreground mb-6 max-w-sm mx-auto">
+              {hasFilters
+                ? "Try adjusting your search or filters to see more results."
+                : "No profiles have been published yet. Check back soon."}
+            </p>
             {hasFilters && (
-              <button onClick={clearFilters} className="mt-2 text-sm underline">
+              <button
+                onClick={clearFilters}
+                className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-all active:scale-[0.98]"
+              >
                 Clear filters
               </button>
             )}
           </div>
-        )}
-
-        {profiles.length > 0 && (
+        ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {profiles.map((p) => (
-              <Link
-                key={p.id}
-                href={`/profile/${p.slug}`}
-                className="block rounded-lg border border-zinc-200 dark:border-zinc-800 p-5 bg-white dark:bg-zinc-900 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors"
-              >
-                <div className="flex items-start gap-4">
-                  {/* Avatar */}
-                  {p.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={p.imageUrl}
-                      alt={p.displayName}
-                      className="w-16 h-16 rounded-full object-cover shrink-0 border border-zinc-200 dark:border-zinc-800"
-                    />
-                  ) : (
-                    <div className="w-16 h-16 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center shrink-0 border border-zinc-200 dark:border-zinc-800">
-                      <span className="text-xl font-semibold text-zinc-500 dark:text-zinc-400">
-                        {p.displayName.charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Info */}
-                  <div className="min-w-0 flex-1">
-                    <h2 className="text-lg font-semibold truncate">
-                      {p.displayName}
-                    </h2>
-                    <p className="text-xs text-zinc-500 font-mono mb-2 truncate">
-                      /{p.slug}
-                    </p>
-
-                    {p.bio && (
-                      <p className="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2">
-                        {p.bio}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {p.services.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-4">
-                    {p.services.slice(0, 3).map((s) => (
-                      <span
-                        key={s.id}
-                        className="rounded-full bg-black text-white dark:bg-white dark:text-black px-2 py-0.5 text-xs"
-                      >
-                        {s.name}
-                      </span>
-                    ))}
-                    {p.services.length > 3 && (
-                      <span className="text-xs text-zinc-500 px-1 py-0.5">
-                        +{p.services.length - 3}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {p.expertise.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-2">
-                    {p.expertise.slice(0, 3).map((e) => (
-                      <span
-                        key={e.id}
-                        className="rounded-full border border-zinc-300 dark:border-zinc-700 px-2 py-0.5 text-xs"
-                      >
-                        {e.name}
-                      </span>
-                    ))}
-                    {p.expertise.length > 3 && (
-                      <span className="text-xs text-zinc-500 px-1 py-0.5">
-                        +{p.expertise.length - 3}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </Link>
+              <ProfileCard key={p.id} profile={p} />
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
