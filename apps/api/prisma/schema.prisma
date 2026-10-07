@@ -26,7 +26,7 @@ model User {
 
 // Profile (profile owner / user)
 model Profile {
-  id          String   @id
+  id          String   @id @default(cuid())
   user        User?    @relation(fields: [userId], references: [id])
   userId      String?  @unique // optional: allows profiles without registered users for now
   displayName String
@@ -52,7 +52,7 @@ model Profile {
 
 // Category (master data)
 model Category {
-  id          String   @id
+  id          String   @id @default(cuid())
   name        String
   slug        String   @unique
   description String?
@@ -65,7 +65,7 @@ model Category {
 
 // Service (master data - what the profile offers)
 model Service {
-  id          String   @id
+  id          String   @id @default(cuid())
   name        String
   slug        String   @unique
   description String?
@@ -78,7 +78,7 @@ model Service {
 
 // Expertise (master data - user's expertise areas)
 model Expertise {
-  id          String   @id
+  id          String   @id @default(cuid())
   name        String
   slug        String   @unique
   description String?
@@ -91,7 +91,7 @@ model Expertise {
 
 // Profile-Service junction (many-to-many)
 model ServiceProfile {
-  id         String   @id
+  id         String   @id @default(cuid())
   profile    Profile  @relation(fields: [profileId], references: [id])
   profileId  String
   service    Service  @relation(fields: [serviceId], references: [id])
@@ -115,7 +115,7 @@ id        String   @id @default(cuid())
 
 // Location
 model Location {
-  id        String   @id
+  id        String   @id @default(cuid())
   country   String
   state     String?
   city      String
@@ -128,7 +128,7 @@ model Location {
 
 // Profile-Location connection
 model ProfileConnection {
-  id         String   @id
+  id         String   @id @default(cuid())
   profile    Profile  @relation(fields: [profileId], references: [id])
   profileId  String
   location   Location @relation(fields: [locationId], references: [id])
@@ -139,7 +139,7 @@ model ProfileConnection {
 
 // Awards
 model Award {
-  id          String   @id
+  id          String   @id @default(cuid())
   profile     Profile  @relation(fields: [profileId], references: [id])
   profileId   String
   title       String
@@ -151,7 +151,7 @@ model Award {
 
 // Achievements
 model Achievement {
-  id          String   @id
+  id          String   @id @default(cuid())
   profile     Profile  @relation(fields: [profileId], references: [id])
   profileId   String
   title       String
@@ -163,7 +163,7 @@ model Achievement {
 
 // Projects / portfolio work
 model Project {
-  id          String   @id
+  id          String   @id @default(cuid())
   profile     Profile  @relation(fields: [profileId], references: [id])
   profileId   String
   title       String
@@ -176,7 +176,7 @@ model Project {
 
 // Profile media (images, PDFs/documents)
 model Media {
-  id         String   @id
+  id         String   @id @default(cuid())
   profile    Profile  @relation(fields: [profileId], references: [id])
   profileId  String
   fileName   String
@@ -191,7 +191,7 @@ model Media {
 
 // Protected contact information
 model ProtectedContact {
-  id        String   @id
+  id        String   @id @default(cuid())
   profile   Profile  @relation(fields: [profileId], references: [id])
   profileId String
   // Protected fields - only visible to authorized viewers
@@ -205,7 +205,7 @@ model ProtectedContact {
 
 // Subscription plans (configurable by admin)
 model SubscriptionPlan {
-  id          String   @id
+  id          String   @id @default(cuid())
   name        String
   description String?
   credits     Int // number of credits included
@@ -221,7 +221,7 @@ model SubscriptionPlan {
 
 // User subscriptions
 model UserSubscription {
-  id               String           @id
+  id               String           @id @default(cuid())
   user             User             @relation(fields: [userId], references: [id])
   userId           String
   plan             SubscriptionPlan @relation(fields: [planId], references: [id])
@@ -239,7 +239,7 @@ model UserSubscription {
 
 // Manual payment submissions
 model PaymentSubmission {
-  id               String           @id
+  id               String           @id @default(cuid())
   user             User             @relation(fields: [userId], references: [id])
   userId           String
   plan             SubscriptionPlan @relation(fields: [planId], references: [id])
@@ -276,7 +276,7 @@ id        String   @id @default(cuid())
 
 // Profile access / unlock records
 model ProfileAccess {
-  id                  String        @id
+  id                  String        @id @default(cuid())
   viewer              User          @relation(fields: [viewerId], references: [id])
   viewerId            String
   targetProfile       Profile       @relation(fields: [targetProfileId], references: [id])
@@ -292,7 +292,7 @@ model ProfileAccess {
 
 // Pages / informational pages
 model Page {
-  id              String   @id
+  id              String   @id @default(cuid())
   title           String
   slug            String   @unique(map: "Page_slug_key")
   content         String?
@@ -305,7 +305,7 @@ model Page {
 
 // Blog categories
 model BlogCategory {
-  id          String   @id
+  id          String   @id @default(cuid())
   name        String
   slug        String   @unique(map: "BlogCategory_slug_key")
   description String?
@@ -316,7 +316,7 @@ model BlogCategory {
 
 // Blog posts
 model BlogPost {
-  id          String        @id
+  id          String        @id @default(cuid())
   title       String
   slug        String        @unique(map: "BlogPost_slug_key")
   excerpt     String?
