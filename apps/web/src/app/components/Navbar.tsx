@@ -36,6 +36,14 @@ export function Navbar() {
               <Link href="/credits" className="hover:underline">
                 Credits
               </Link>
+              {user.role === "ADMIN" && (
+                <Link
+                  href="/admin"
+                  className="hover:underline font-medium text-red-600 dark:text-red-400"
+                >
+                  Admin
+                </Link>
+              )}
               <span className="text-zinc-600 dark:text-zinc-400">
                 {user.name || user.email}{" "}
                 <span className="text-xs text-zinc-500">({user.role})</span>
