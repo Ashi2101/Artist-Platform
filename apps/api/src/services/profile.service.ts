@@ -238,15 +238,67 @@ export async function deleteProfile(userId: string, profileId: string) {
   return { ok: true };
 }
 
-export async function listProfiles(options: { skip?: number; take?: number } = {}) {
+export interface ListProfilesOptions {
+  skip?: number;
+  take?: number;
+  q?: string;
+  serviceSlug?: string;
+  expertiseSlug?: string;
+}
+
+export async function listProfiles(options: ListProfilesOptions = {}) {
   const take = Math.min(Math.max(options.take ?? 20, 1), 100);
   const skip = Math.max(options.skip ?? 0, 0);
-  const where = { visibility: "public", status: "active" } as const;
+  const q = options.q?.trim();
+
+  const where: Record<string, unknown> = {
+    visibility: "public",
+    status: "active",
+  };
+
+  if (q && q.length > 0) {
+    where.OR = [
+      { displayName: { contains: q } },
+      { bio: { contains: q } },
+    ];
+  }
+
+  if (options.serviceSlug) {
+    where.services = {
+      some: { service: { slug: options.serviceSlug } },
+    };
+  }
+
+  if (options.expertiseSlug) {
+    where.expertise = {
+      some: { expertise: { slug: options.expertiseSlug } },
+    };
+  }
 
   const [items, total] = await Promise.all([
     prisma.profile.findMany({
       where,
-      select: PUBLIC_PROFILE_SELECT,
+      select: {
+        id: true,
+        userId: true,
+        displayName: true,
+        slug: true,
+        bio: true,
+        visibility: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        services: {
+          select: {
+            service: { select: { id: true, name: true, slug: true } },
+          },
+        },
+        expertise: {
+          select: {
+            expertise: { select: { id: true, name: true, slug: true } },
+          },
+        },
+      },
       orderBy: { createdAt: "desc" },
       take,
       skip,
@@ -254,7 +306,24 @@ export async function listProfiles(options: { skip?: number; take?: number } = {
     prisma.profile.count({ where }),
   ]);
 
-  return { items, total, skip, take };
+  return {
+    items: items.map((p) => ({
+      id: p.id,
+      userId: p.userId,
+      displayName: p.displayName,
+      slug: p.slug,
+      bio: p.bio,
+      visibility: p.visibility,
+      status: p.status,
+      createdAt: p.createdAt,
+      updatedAt: p.updatedAt,
+      services: p.services.map((sp) => sp.service),
+      expertise: p.expertise.map((ep) => ep.expertise),
+    })),
+    total,
+    skip,
+    take,
+  };
 }
 // ============== ENRICHMENT ==============
 

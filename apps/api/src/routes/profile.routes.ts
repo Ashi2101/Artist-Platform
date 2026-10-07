@@ -24,11 +24,24 @@ import {
 const router = Router();
 
 // Public: list profiles
+// Public: list profiles with search + filters
 router.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const skip = Number(req.query.skip) || 0;
     const take = Number(req.query.take) || 20;
-    const result = await listProfiles({ skip, take });
+    const q = typeof req.query.q === "string" ? req.query.q : undefined;
+    const serviceSlug =
+      typeof req.query.service === "string" ? req.query.service : undefined;
+    const expertiseSlug =
+      typeof req.query.expertise === "string" ? req.query.expertise : undefined;
+
+    const result = await listProfiles({
+      skip,
+      take,
+      q,
+      serviceSlug,
+      expertiseSlug,
+    });
     res.json({ success: true, data: result });
   } catch (err) {
     next(err);

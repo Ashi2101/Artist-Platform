@@ -14,8 +14,13 @@ export interface Profile {
   updatedAt: string;
 }
 
+export interface ProfileListItem extends Profile {
+  services: Array<{ id: string; name: string; slug: string }>;
+  expertise: Array<{ id: string; name: string; slug: string }>;
+}
+
 export interface ProfileListResponse {
-  items: Profile[];
+  items: ProfileListItem[];
   total: number;
   skip: number;
   take: number;
@@ -61,10 +66,21 @@ export function updateProfile(
   });
 }
 
-export function listProfiles(params?: { skip?: number; take?: number }) {
+export interface ListProfilesParams {
+  skip?: number;
+  take?: number;
+  q?: string;
+  service?: string;
+  expertise?: string;
+}
+
+export function listProfiles(params: ListProfilesParams = {}) {
   const qs = new URLSearchParams();
-  if (params?.skip !== undefined) qs.set("skip", String(params.skip));
-  if (params?.take !== undefined) qs.set("take", String(params.take));
+  if (params.skip !== undefined) qs.set("skip", String(params.skip));
+  if (params.take !== undefined) qs.set("take", String(params.take));
+  if (params.q && params.q.trim()) qs.set("q", params.q.trim());
+  if (params.service) qs.set("service", params.service);
+  if (params.expertise) qs.set("expertise", params.expertise);
   const q = qs.toString();
   return apiRequest<ProfileListResponse>(`/api/profile${q ? `?${q}` : ""}`);
 }
