@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, Users as UsersIcon, X } from "lucide-react";
+import { Plus, Search, Users as UsersIcon, X, ArrowRight } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { getAdminUsers, type AdminUser } from "../../lib/admin";
 import { ApiClientError } from "../../lib/api";
 import { Input } from "../../components/ui/input";
+import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { Skeleton } from "../../components/ui/skeleton";
+import { CreateUserModal } from "../../components/admin/create-user-modal";
 
 const ROLE_FILTERS = [
   { value: "", label: "All" },
@@ -26,6 +28,7 @@ export default function AdminUsersPage() {
 
   const [q, setQ] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     if (!token) return;
@@ -53,11 +56,17 @@ export default function AdminUsersPage() {
 
   return (
     <div className="p-6 lg:p-8 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Users</h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          All registered accounts on the platform.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Users</h1>
+          <p className="text-muted-foreground text-sm mt-1">
+            All registered accounts. Create, edit and manage.
+          </p>
+        </div>
+        <Button onClick={() => setShowCreate(true)}>
+          <Plus className="h-4 w-4" />
+          Create user
+        </Button>
       </div>
 
       {/* Filters */}
@@ -127,9 +136,10 @@ export default function AdminUsersPage() {
         <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
           <div className="divide-y divide-border">
             {users.map((u) => (
-              <div
+              <Link
                 key={u.id}
-                className="p-4 hover:bg-accent/50 transition-colors flex flex-wrap items-center gap-3"
+                href={`/admin/users/${u.id}`}
+                className="p-4 hover:bg-accent/50 transition-colors flex flex-wrap items-center gap-3 group"
               >
                 <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[var(--gradient-1)] to-[var(--gradient-2)] flex items-center justify-center shrink-0">
                   <span className="text-sm font-semibold text-white">
@@ -156,17 +166,32 @@ export default function AdminUsersPage() {
                 >
                   {u.role}
                 </Badge>
+                {u.status !== "active" && (
+                  <Badge variant="warning" className="text-xs">
+                    {u.status}
+                  </Badge>
+                )}
                 <div className="text-xs text-muted-foreground text-right hidden sm:block">
                   <div>{u.subscriptionCount} subs</div>
                   <div>{u.unlockCount} unlocks</div>
                 </div>
-                <div className="text-xs text-muted-foreground text-right hidden md:block shrink-0">
-                  {new Date(u.createdAt).toLocaleDateString()}
-                </div>
-              </div>
+                <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+              </Link>
             ))}
           </div>
         </div>
+      )}
+
+      {token && (
+        <CreateUserModal
+          token={token}
+          open={showCreate}
+          onClose={() => setShowCreate(false)}
+          onCreated={() => {
+            setShowCreate(false);
+            fetchUsers();
+          }}
+        />
       )}
     </div>
   );
