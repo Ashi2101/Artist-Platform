@@ -5,6 +5,7 @@ import helmet from "helmet";
 import cors from "cors";
 import authRoutes from "./routes/auth.routes";
 import profileRoutes from "./routes/profile.routes";
+import masterRoutes from "./routes/master.routes";
 import { errorHandler } from "./middleware/errorHandler";
 
 const app = express();
@@ -28,6 +29,7 @@ app.get("/api/health", (req: Request, res: Response) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
+app.use("/api/master", masterRoutes);
 
 app.use(errorHandler);
 

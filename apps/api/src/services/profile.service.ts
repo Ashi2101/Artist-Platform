@@ -256,3 +256,194 @@ export async function listProfiles(options: { skip?: number; take?: number } = {
 
   return { items, total, skip, take };
 }
+// ============== ENRICHMENT ==============
+
+interface AttachResult {
+  ok: true;
+  profileId: string;
+  attachedId: string;
+}
+
+async function assertOwnership(userId: string, profileId: string) {
+  const profile = await prisma.profile.findUnique({
+    where: { id: profileId },
+    select: { id: true, userId: true },
+  });
+  if (!profile) {
+    throw new ProfileError(ProfileErrorCodes.NOT_FOUND, "Profile not found");
+  }
+  if (profile.userId !== userId) {
+    throw new ProfileError(
+      ProfileErrorCodes.FORBIDDEN,
+      "You do not own this profile",
+    );
+  }
+  return profile;
+}
+
+export async function addServiceToProfile(
+  userId: string,
+  profileId: string,
+  serviceId: string,
+): Promise<AttachResult> {
+  await assertOwnership(userId, profileId);
+
+  const service = await prisma.service.findUnique({
+    where: { id: serviceId },
+    select: { id: true },
+  });
+  if (!service) {
+    throw new ProfileError(
+      ProfileErrorCodes.NOT_FOUND,
+      "Service not found",
+    );
+  }
+
+  const existing = await prisma.serviceProfile.findUnique({
+    where: { profileId_serviceId: { profileId, serviceId } },
+    select: { id: true },
+  });
+  if (existing) {
+    throw new ProfileError(
+      ProfileErrorCodes.ALREADY_EXISTS,
+      "Service already attached to this profile",
+    );
+  }
+
+  const created = await prisma.serviceProfile.create({
+    data: { profileId, serviceId },
+    select: { id: true },
+  });
+  return { ok: true, profileId, attachedId: created.id };
+}
+
+export async function removeServiceFromProfile(
+  userId: string,
+  profileId: string,
+  serviceId: string,
+): Promise<{ ok: true }> {
+  await assertOwnership(userId, profileId);
+
+  const existing = await prisma.serviceProfile.findUnique({
+    where: { profileId_serviceId: { profileId, serviceId } },
+    select: { id: true },
+  });
+  if (!existing) {
+    throw new ProfileError(
+      ProfileErrorCodes.NOT_FOUND,
+      "Service is not attached to this profile",
+    );
+  }
+
+  await prisma.serviceProfile.delete({ where: { id: existing.id } });
+  return { ok: true };
+}
+
+export async function addExpertiseToProfile(
+  userId: string,
+  profileId: string,
+  expertiseId: string,
+): Promise<AttachResult> {
+  await assertOwnership(userId, profileId);
+
+  const expertise = await prisma.expertise.findUnique({
+    where: { id: expertiseId },
+    select: { id: true },
+  });
+  if (!expertise) {
+    throw new ProfileError(
+      ProfileErrorCodes.NOT_FOUND,
+      "Expertise not found",
+    );
+  }
+
+  const existing = await prisma.expertiseProfile.findUnique({
+    where: { profileId_expertiseId: { profileId, expertiseId } },
+    select: { id: true },
+  });
+  if (existing) {
+    throw new ProfileError(
+      ProfileErrorCodes.ALREADY_EXISTS,
+      "Expertise already attached to this profile",
+    );
+  }
+
+  const created = await prisma.expertiseProfile.create({
+    data: { profileId, expertiseId },
+    select: { id: true },
+  });
+  return { ok: true, profileId, attachedId: created.id };
+}
+
+export async function removeExpertiseFromProfile(
+  userId: string,
+  profileId: string,
+  expertiseId: string,
+): Promise<{ ok: true }> {
+  await assertOwnership(userId, profileId);
+
+  const existing = await prisma.expertiseProfile.findUnique({
+    where: { profileId_expertiseId: { profileId, expertiseId } },
+    select: { id: true },
+  });
+  if (!existing) {
+    throw new ProfileError(
+      ProfileErrorCodes.NOT_FOUND,
+      "Expertise is not attached to this profile",
+    );
+  }
+
+  await prisma.expertiseProfile.delete({ where: { id: existing.id } });
+  return { ok: true };
+}
+
+// ============== DETAILED PROFILE ==============
+
+export async function getProfileDetailsBySlug(slug: string) {
+  const profile = await prisma.profile.findUnique({
+    where: { slug },
+    select: {
+      id: true,
+      userId: true,
+      displayName: true,
+      slug: true,
+      bio: true,
+      visibility: true,
+      status: true,
+      createdAt: true,
+      updatedAt: true,
+      services: {
+        select: {
+          id: true,
+          assignedAt: true,
+          service: { select: { id: true, name: true, slug: true } },
+        },
+      },
+      expertise: {
+        select: {
+          id: true,
+          assignedAt: true,
+          expertise: { select: { id: true, name: true, slug: true } },
+        },
+      },
+    },
+  });
+
+  if (!profile) {
+    throw new ProfileError(ProfileErrorCodes.NOT_FOUND, "Profile not found");
+  }
+
+  return {
+    id: profile.id,
+    userId: profile.userId,
+    displayName: profile.displayName,
+    slug: profile.slug,
+    bio: profile.bio,
+    visibility: profile.visibility,
+    status: profile.status,
+    createdAt: profile.createdAt,
+    updatedAt: profile.updatedAt,
+    services: profile.services.map((sp) => sp.service),
+    expertise: profile.expertise.map((ep) => ep.expertise),
+  };
+}
