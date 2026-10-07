@@ -1,10 +1,14 @@
 "use client";
 
 import { useState, FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Mail, Lock, User, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { ApiClientError } from "../lib/api";
+import { AuthLayout } from "../components/auth-layout";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -14,120 +18,160 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"CUSTOMER" | "PROFILE_OWNER">("CUSTOMER");
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
     setSubmitting(true);
     try {
       await register({ email, password, name: name || undefined, role });
+      toast.success("Account created. Welcome to Jay Watch!");
       router.push("/dashboard");
     } catch (err) {
       const msg =
         err instanceof ApiClientError ? err.message : "Registration failed";
-      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex flex-1 items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
-        <h1 className="text-2xl font-semibold mb-6 text-center">
-          Create your account
-        </h1>
-
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4 rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900"
-        >
-          <div>
-            <label className="block text-sm font-medium mb-1" htmlFor="name">
-              Name <span className="text-zinc-400">(optional)</span>
-            </label>
-            <input
+    <AuthLayout
+      title="Create your account"
+      subtitle="Join Jay Watch in under a minute."
+      footerText="Already have an account?"
+      footerLinkText="Sign in"
+      footerLinkHref="/login"
+    >
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-5 rounded-xl border border-border bg-card p-6 shadow-sm"
+      >
+        <div>
+          <label htmlFor="name" className="block text-sm font-medium mb-2">
+            Name <span className="text-muted-foreground font-normal">(optional)</span>
+          </label>
+          <div className="relative">
+            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
               id="name"
               type="text"
+              autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
-              placeholder="Your name"
+              placeholder="Your full name"
+              className="pl-10 h-11"
             />
           </div>
+        </div>
 
-          <div>
-            <label className="block text-sm font-medium mb-1" htmlFor="email">
-              Email
-            </label>
-            <input
+        <div>
+          <label htmlFor="email" className="block text-sm font-medium mb-2">
+            Email
+          </label>
+          <div className="relative">
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
               id="email"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
               placeholder="you@example.com"
+              className="pl-10 h-11"
             />
           </div>
+        </div>
 
-          <div>
-            <label className="block text-sm font-medium mb-1" htmlFor="password">
-              Password <span className="text-zinc-400">(min 8 chars)</span>
-            </label>
-            <input
+        <div>
+          <label htmlFor="password" className="block text-sm font-medium mb-2">
+            Password
+          </label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
               id="password"
-              type="password"
+              type={showPassword ? "text" : "password"}
               required
               minLength={8}
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
-              placeholder="••••••••"
+              placeholder="At least 8 characters"
+              className="pl-10 pr-10 h-11"
             />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1" htmlFor="role">
-              I am a
-            </label>
-            <select
-              id="role"
-              value={role}
-              onChange={(e) =>
-                setRole(e.target.value as "CUSTOMER" | "PROFILE_OWNER")
-              }
-              className="w-full rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
+            <button
+              type="button"
+              onClick={() => setShowPassword((s) => !s)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              aria-label={showPassword ? "Hide password" : "Show password"}
             >
-              <option value="CUSTOMER">Customer (browse profiles)</option>
-              <option value="PROFILE_OWNER">Profile Owner (create profile)</option>
-            </select>
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+            </button>
           </div>
+        </div>
 
-          {error && (
-            <div className="rounded bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-3 py-2 text-sm text-red-700 dark:text-red-300">
-              {error}
-            </div>
+        <div>
+          <label className="block text-sm font-medium mb-2">I am a</label>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                {
+                  value: "CUSTOMER",
+                  label: "Customer",
+                  desc: "Browse & unlock",
+                },
+                {
+                  value: "PROFILE_OWNER",
+                  label: "Profile Owner",
+                  desc: "Showcase my work",
+                },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setRole(opt.value)}
+                className={`text-left rounded-lg border p-3 transition-all ${
+                  role === opt.value
+                    ? "border-foreground bg-accent shadow-sm"
+                    : "border-border hover:border-foreground/40"
+                }`}
+              >
+                <p className="font-medium text-sm">{opt.label}</p>
+                <p className="text-xs text-muted-foreground">{opt.desc}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <Button
+          type="submit"
+          disabled={submitting}
+          size="lg"
+          className="w-full"
+        >
+          {submitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Creating account…
+            </>
+          ) : (
+            "Create account"
           )}
+        </Button>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded bg-black text-white py-2.5 text-sm font-medium hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-          >
-            {submitting ? "Creating account..." : "Create account"}
-          </button>
-        </form>
-
-        <p className="mt-4 text-center text-sm text-zinc-600 dark:text-zinc-400">
-          Already have an account?{" "}
-          <Link href="/login" className="font-medium underline">
-            Log in
-          </Link>
+        <p className="text-xs text-muted-foreground text-center">
+          By continuing, you agree to our terms of service.
         </p>
-      </div>
-    </div>
+      </form>
+    </AuthLayout>
   );
 }
