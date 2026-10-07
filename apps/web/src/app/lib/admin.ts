@@ -81,3 +81,80 @@ export function rejectPayment(
     },
   );
 }
+// ============== USER & PROFILE LISTING ==============
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string | null;
+  role: "ADMIN" | "PROFILE_OWNER" | "CUSTOMER";
+  status: string;
+  createdAt: string;
+  subscriptionCount: number;
+  unlockCount: number;
+}
+
+export interface AdminUsersResponse {
+  items: AdminUser[];
+  total: number;
+  skip: number;
+  take: number;
+}
+
+export interface AdminProfile {
+  id: string;
+  userId: string | null;
+  displayName: string;
+  slug: string;
+  imageUrl: string | null;
+  visibility: string;
+  status: string;
+  createdAt: string;
+  owner: { id: string; email: string; name: string | null } | null;
+  counts: {
+    services: number;
+    expertise: number;
+    media: number;
+    awards: number;
+    achievements: number;
+    projects: number;
+  };
+}
+
+export interface AdminProfilesResponse {
+  items: AdminProfile[];
+  total: number;
+  skip: number;
+  take: number;
+}
+
+export function getAdminUsers(
+  token: string,
+  params: { q?: string; role?: string; skip?: number; take?: number } = {},
+) {
+  const qs = new URLSearchParams();
+  if (params.q) qs.set("q", params.q);
+  if (params.role) qs.set("role", params.role);
+  if (params.skip !== undefined) qs.set("skip", String(params.skip));
+  if (params.take !== undefined) qs.set("take", String(params.take));
+  const q = qs.toString();
+  return apiRequest<AdminUsersResponse>(
+    `/api/admin/users${q ? `?${q}` : ""}`,
+    { token },
+  );
+}
+
+export function getAdminProfiles(
+  token: string,
+  params: { q?: string; skip?: number; take?: number } = {},
+) {
+  const qs = new URLSearchParams();
+  if (params.q) qs.set("q", params.q);
+  if (params.skip !== undefined) qs.set("skip", String(params.skip));
+  if (params.take !== undefined) qs.set("take", String(params.take));
+  const q = qs.toString();
+  return apiRequest<AdminProfilesResponse>(
+    `/api/admin/profiles${q ? `?${q}` : ""}`,
+    { token },
+  );
+}

@@ -2,134 +2,159 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  CreditCard,
+  TrendingUp,
+  UserSquare2,
+  Users,
+} from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { getAdminStats, type AdminStats } from "../lib/admin";
 import { ApiClientError } from "../lib/api";
+import { StatCard } from "../components/stat-card";
+import { QuickAction } from "../components/quick-action";
+import { Skeleton } from "../components/ui/skeleton";
+import { Badge } from "../components/ui/badge";
 
 export default function AdminDashboardPage() {
-  const router = useRouter();
-  const { user, token, isLoading } = useAuth();
-
+  const { token } = useAuth();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isLoading && !user) {
-      router.replace("/login");
-      return;
-    }
-    if (!isLoading && user && user.role !== "ADMIN") {
-      router.replace("/dashboard");
-      return;
-    }
-    if (!token || !user) return;
-
+    if (!token) return;
     getAdminStats(token)
       .then(setStats)
       .catch((err) =>
         setError(err instanceof ApiClientError ? err.message : "Load failed"),
       )
       .finally(() => setLoading(false));
-  }, [token, user, isLoading, router]);
+  }, [token]);
 
-  if (isLoading || loading) {
+  if (loading) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <p className="text-zinc-500">Loading…</p>
+      <div className="p-6 lg:p-8 space-y-6">
+        <Skeleton className="h-8 w-48" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-32 rounded-xl" />
+          ))}
+        </div>
+        <Skeleton className="h-40 rounded-xl" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex flex-1 items-center justify-center px-4">
-        <p className="text-red-600 dark:text-red-400">{error}</p>
+      <div className="p-6 lg:p-8">
+        <p className="text-destructive text-sm">{error}</p>
       </div>
     );
   }
 
-  const cards = [
-    {
-      label: "Pending payments",
-      value: stats?.pendingPayments ?? 0,
-      href: "/admin/payments?status=pending",
-      highlight: (stats?.pendingPayments ?? 0) > 0,
-    },
-    {
-      label: "Total users",
-      value: stats?.totalUsers ?? 0,
-      href: null,
-      highlight: false,
-    },
-    {
-      label: "Active profiles",
-      value: stats?.totalProfiles ?? 0,
-      href: null,
-      highlight: false,
-    },
-    {
-      label: "Active subscriptions",
-      value: stats?.activeSubscriptions ?? 0,
-      href: null,
-      highlight: false,
-    },
-  ];
-
   return (
-    <div className="flex flex-1 flex-col px-4 py-12">
-      <div className="max-w-5xl mx-auto w-full">
-        <h1 className="text-3xl font-semibold mb-2">Admin dashboard</h1>
-        <p className="text-zinc-600 dark:text-zinc-400 mb-8">
-          Platform overview and management.
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          {cards.map((c) =>
-            c.href ? (
-              <Link
-                key={c.label}
-                href={c.href}
-                className={`rounded-lg border p-5 bg-white dark:bg-zinc-900 transition-colors ${
-                  c.highlight
-                    ? "border-yellow-400 dark:border-yellow-600 hover:border-yellow-500"
-                    : "border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600"
-                }`}
-              >
-                <p className="text-sm text-zinc-500">{c.label}</p>
-                <p className="text-3xl font-bold mt-1">{c.value}</p>
-              </Link>
-            ) : (
-              <div
-                key={c.label}
-                className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-5 bg-white dark:bg-zinc-900"
-              >
-                <p className="text-sm text-zinc-500">{c.label}</p>
-                <p className="text-3xl font-bold mt-1">{c.value}</p>
-              </div>
-            ),
-          )}
+    <div className="p-6 lg:p-8 space-y-8">
+      {/* Header */}
+      <div>
+        <div className="flex items-center gap-2 mb-2">
+          <Badge variant="gradient" className="text-xs">
+            Admin
+          </Badge>
         </div>
+        <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
+        <p className="text-muted-foreground text-sm mt-1">
+          Platform analytics and moderation.
+        </p>
+      </div>
 
-        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
-          <h2 className="font-semibold mb-4">Quick actions</h2>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/admin/payments"
-              className="rounded bg-black text-white px-4 py-2 text-sm font-medium hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-            >
-              Manage payments
-            </Link>
-            <Link
-              href="/admin/payments?status=pending"
-              className="rounded border border-zinc-300 dark:border-zinc-700 px-4 py-2 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800"
-            >
-              View pending only
-            </Link>
-          </div>
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Pending payments"
+          value={stats?.pendingPayments ?? 0}
+          icon={CreditCard}
+          hint={
+            (stats?.pendingPayments ?? 0) > 0
+              ? "Needs attention"
+              : "All clear"
+          }
+          variant="gradient"
+          highlight={(stats?.pendingPayments ?? 0) > 0}
+          href="/admin/payments?status=pending"
+        />
+        <StatCard
+          label="Total users"
+          value={stats?.totalUsers ?? 0}
+          icon={Users}
+          hint="All registered"
+          href="/admin/users"
+        />
+        <StatCard
+          label="Active profiles"
+          value={stats?.totalProfiles ?? 0}
+          icon={UserSquare2}
+          hint="Public + active"
+          href="/admin/profiles"
+        />
+        <StatCard
+          label="Subscriptions"
+          value={stats?.activeSubscriptions ?? 0}
+          icon={TrendingUp}
+          hint="Currently active"
+        />
+      </div>
+
+      {/* Quick actions */}
+      <div>
+        <h2 className="font-semibold mb-3">Quick actions</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <QuickAction
+            href="/admin/payments?status=pending"
+            icon={CreditCard}
+            title="Review pending payments"
+            description="Verify or reject submissions awaiting action"
+            variant="gradient"
+          />
+          <QuickAction
+            href="/admin/users"
+            icon={Users}
+            title="Manage users"
+            description="Browse and filter all registered accounts"
+          />
+          <QuickAction
+            href="/admin/profiles"
+            icon={UserSquare2}
+            title="Moderate profiles"
+            description="Review all profiles on the platform"
+            variant="success"
+          />
         </div>
       </div>
+
+      {/* CTA banner */}
+      {(stats?.pendingPayments ?? 0) > 0 && (
+        <Link
+          href="/admin/payments?status=pending"
+          className="group relative block overflow-hidden rounded-xl border border-warning/40 bg-warning/5 p-6 hover:bg-warning/10 transition-colors"
+        >
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-warning mb-1">
+                {stats?.pendingPayments} payment
+                {(stats?.pendingPayments ?? 0) === 1 ? "" : "s"} awaiting
+                verification
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Verify or reject to activate customer subscriptions.
+              </p>
+            </div>
+            <ArrowRight className="h-5 w-5 text-warning group-hover:translate-x-0.5 transition-transform" />
+          </div>
+        </Link>
+      )}
     </div>
   );
 }

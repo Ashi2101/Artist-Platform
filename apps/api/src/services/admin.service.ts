@@ -256,3 +256,141 @@ export async function getAdminStats() {
     activeSubscriptions,
   };
 }
+// ============== USER & PROFILE LISTING ==============
+
+export async function listUsers(
+  options: { q?: string; role?: string; skip?: number; take?: number } = {},
+) {
+  const take = Math.min(Math.max(options.take ?? 50, 1), 200);
+  const skip = Math.max(options.skip ?? 0, 0);
+  const where: Record<string, unknown> = {};
+
+  if (options.q && options.q.trim()) {
+    const q = options.q.trim();
+    where.OR = [
+      { email: { contains: q } },
+      { name: { contains: q } },
+    ];
+  }
+
+  if (
+    options.role &&
+    ["ADMIN", "PROFILE_OWNER", "CUSTOMER"].includes(options.role)
+  ) {
+    where.role = options.role;
+  }
+
+  const [items, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        _count: {
+          select: {
+            subscriptions: true,
+            profileAccesses: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take,
+      skip,
+    }),
+    prisma.user.count({ where }),
+  ]);
+
+  return {
+    items: items.map((u) => ({
+      id: u.id,
+      email: u.email,
+      name: u.name,
+      role: u.role,
+      status: u.status,
+      createdAt: u.createdAt,
+      subscriptionCount: u._count.subscriptions,
+      unlockCount: u._count.profileAccesses,
+    })),
+    total,
+    skip,
+    take,
+  };
+}
+
+export async function listAllProfiles(
+  options: { q?: string; skip?: number; take?: number } = {},
+) {
+  const take = Math.min(Math.max(options.take ?? 50, 1), 200);
+  const skip = Math.max(options.skip ?? 0, 0);
+  const where: Record<string, unknown> = {};
+
+  if (options.q && options.q.trim()) {
+    const q = options.q.trim();
+    where.OR = [
+      { displayName: { contains: q } },
+      { slug: { contains: q } },
+    ];
+  }
+
+  const [items, total] = await Promise.all([
+    prisma.profile.findMany({
+      where,
+      select: {
+        id: true,
+        userId: true,
+        displayName: true,
+        slug: true,
+        imageUrl: true,
+        visibility: true,
+        status: true,
+        createdAt: true,
+        user: {
+          select: { id: true, email: true, name: true },
+        },
+        _count: {
+          select: {
+            services: true,
+            expertise: true,
+            media: true,
+            awards: true,
+            achievements: true,
+            projects: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take,
+      skip,
+    }),
+    prisma.profile.count({ where }),
+  ]);
+
+  return {
+    items: items.map((p) => ({
+      id: p.id,
+      userId: p.userId,
+      displayName: p.displayName,
+      slug: p.slug,
+      imageUrl: p.imageUrl,
+      visibility: p.visibility,
+      status: p.status,
+      createdAt: p.createdAt,
+      owner: p.user,
+      counts: {
+        services: p._count.services,
+        expertise: p._count.expertise,
+        media: p._count.media,
+        awards: p._count.awards,
+        achievements: p._count.achievements,
+        projects: p._count.projects,
+      },
+    })),
+    total,
+    skip,
+    take,
+  };
+}

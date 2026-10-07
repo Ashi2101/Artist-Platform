@@ -5,6 +5,8 @@ import {
   verifyPayment,
   rejectPayment,
   getAdminStats,
+  listUsers,
+  listAllProfiles,
 } from "../services/admin.service";
 
 const router = Router();
@@ -60,5 +62,28 @@ router.post(
     }
   },
 );
+router.get("/users", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const q = typeof req.query.q === "string" ? req.query.q : undefined;
+    const role = typeof req.query.role === "string" ? req.query.role : undefined;
+    const skip = Number(req.query.skip) || 0;
+    const take = Number(req.query.take) || 50;
+    const result = await listUsers({ q, role, skip, take });
+    res.json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+});
 
+router.get("/profiles", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const q = typeof req.query.q === "string" ? req.query.q : undefined;
+    const skip = Number(req.query.skip) || 0;
+    const take = Number(req.query.take) || 50;
+    const result = await listAllProfiles({ q, skip, take });
+    res.json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+});
 export default router;
