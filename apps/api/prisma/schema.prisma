@@ -32,6 +32,7 @@ model Profile {
   displayName String
   slug        String   @unique
   bio         String?
+  imageUrl    String?
   visibility  String   @default("public")
   status      String   @default("active")
   createdAt   DateTime @default(now())

@@ -46,6 +46,26 @@ export function errorHandler(
     return;
   }
 
+  // Express/middleware errors with explicit status (e.g. send/serve-static 404/403)
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    ("status" in err || "statusCode" in err)
+  ) {
+    const anyErr = err as { status?: number; statusCode?: number; message?: string };
+    const status = anyErr.status ?? anyErr.statusCode ?? 500;
+    if (status >= 400 && status < 600) {
+      res.status(status).json({
+        success: false,
+        error: {
+          code: status === 404 ? "NOT_FOUND" : status === 403 ? "FORBIDDEN" : "REQUEST_ERROR",
+          message: anyErr.message || "Request failed",
+        },
+      });
+      return;
+    }
+  }
+
   console.error("[error]", err);
   res.status(500).json({
     success: false,

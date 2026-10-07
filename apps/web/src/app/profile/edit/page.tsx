@@ -26,6 +26,8 @@ import {
   type AchievementItem,
   type ProjectItem,
   type ProtectedContact,
+  uploadProfileImage,
+  removeProfileImage,
 } from "../../lib/profile";
 import { listServices, listExpertise, type MasterItem } from "../../lib/master";
 import { ApiClientError } from "../../lib/api";
@@ -72,6 +74,8 @@ export default function EditProfilePage() {
   const [contactSaving, setContactSaving] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
   const [contactSuccess, setContactSuccess] = useState<string | null>(null);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -213,6 +217,37 @@ export default function EditProfilePage() {
     }
   };
 
+    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !token || !profile) return;
+    setImageError(null);
+    setImageUploading(true);
+    try {
+      const result = await uploadProfileImage(token, profile.id, file);
+      setProfile((p) => (p ? { ...p, imageUrl: result.imageUrl } : p));
+    } catch (err) {
+      setImageError(err instanceof ApiClientError ? err.message : "Upload failed");
+    } finally {
+      setImageUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleImageRemove = async () => {
+    if (!token || !profile) return;
+    if (!confirm("Remove your profile image?")) return;
+    setImageError(null);
+    setImageUploading(true);
+    try {
+      await removeProfileImage(token, profile.id);
+      setProfile((p) => (p ? { ...p, imageUrl: null } : p));
+    } catch (err) {
+      setImageError(err instanceof ApiClientError ? err.message : "Remove failed");
+    } finally {
+      setImageUploading(false);
+    }
+  };
+
   if (isLoading || loading) {
     return (
       <div className="flex flex-1 items-center justify-center">
@@ -311,6 +346,71 @@ export default function EditProfilePage() {
             </Link>
           </div>
         </form>
+
+                {/* Profile Image */}
+        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
+          <h2 className="font-semibold mb-1">Profile image</h2>
+          <p className="text-xs text-zinc-500 mb-4">
+            JPG, PNG, WEBP or GIF. Max 5 MB.
+          </p>
+
+          <div className="flex items-start gap-4">
+            <div className="w-24 h-24 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center overflow-hidden shrink-0">
+              {profile.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={profile.imageUrl}
+                  alt={profile.displayName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="text-2xl font-semibold text-zinc-400">
+                  {profile.displayName.charAt(0).toUpperCase()}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="profile-image-input"
+                className={`inline-block rounded bg-black text-white px-4 py-2 text-sm font-medium cursor-pointer hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 ${
+                  imageUploading ? "opacity-50 pointer-events-none" : ""
+                }`}
+              >
+                {imageUploading
+                  ? "Uploading…"
+                  : profile.imageUrl
+                    ? "Replace image"
+                    : "Upload image"}
+              </label>
+              <input
+                id="profile-image-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleImageUpload}
+                disabled={imageUploading}
+                className="hidden"
+              />
+
+              {profile.imageUrl && (
+                <button
+                  type="button"
+                  onClick={handleImageRemove}
+                  disabled={imageUploading}
+                  className="text-sm text-red-600 dark:text-red-400 hover:underline disabled:opacity-50 text-left"
+                >
+                  Remove image
+                </button>
+              )}
+
+              {imageError && (
+                <p className="text-xs text-red-600 dark:text-red-400">
+                  {imageError}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
 
         {enrichError && (
           <div className="rounded bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-3 py-2 text-sm text-red-700 dark:text-red-300">

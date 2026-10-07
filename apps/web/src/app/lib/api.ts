@@ -30,8 +30,10 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const { token, headers, ...rest } = options;
 
+    const isFormData = rest.body instanceof FormData;
+
   const mergedHeaders: Record<string, string> = {
-    "Content-Type": "application/json",
+    ...(!isFormData ? { "Content-Type": "application/json" } : {}),
     ...((headers as Record<string, string>) || {}),
   };
   if (token) mergedHeaders.Authorization = `Bearer ${token}`;

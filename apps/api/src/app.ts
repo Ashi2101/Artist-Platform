@@ -1,25 +1,42 @@
 import "dotenv/config";
 
+import path from "node:path";
 import express, { Request, Response } from "express";
 import helmet from "helmet";
 import cors from "cors";
 import authRoutes from "./routes/auth.routes";
 import profileRoutes from "./routes/profile.routes";
 import masterRoutes from "./routes/master.routes";
-import { errorHandler } from "./middleware/errorHandler";
 import subscriptionRoutes from "./routes/subscription.routes";
 import creditRoutes from "./routes/credit.routes";
 import paymentRoutes from "./routes/payment.routes";
 import adminRoutes from "./routes/admin.routes";
+import { errorHandler } from "./middleware/errorHandler";
+import { UPLOAD_PATHS } from "./config/upload";
+import { uploadErrorHandler } from "./middleware/uploadErrorHandler";
+
 const app = express();
 
-app.use(helmet());
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(
   cors({
     origin: true,
     credentials: true,
   }),
 );
+
+// Static serving for uploaded files (before body parsers)
+// Static serving for uploaded files (before body parsers)
+app.use(
+  "/uploads",
+  express.static(UPLOAD_PATHS.root, {
+    maxAge: "7d",
+    index: false,
+    dotfiles: "deny",
+    // fallthrough default (true) — lets unmatched files reach 404 handlers
+  }),
+);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -37,6 +54,8 @@ app.use("/api/subscription", subscriptionRoutes);
 app.use("/api/credit", creditRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/admin", adminRoutes);
+
+app.use(uploadErrorHandler);
 app.use(errorHandler);
 
 export default app;

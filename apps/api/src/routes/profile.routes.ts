@@ -22,7 +22,10 @@ import {
   getProtectedContact,
   upsertProtectedContact,
   deleteProtectedContact,
+  updateProfileImage,
+  removeProfileImage,
 } from "../services/profile.service";
+import { uploadProfileImage } from "../config/upload";
 
 const router = Router();
 
@@ -389,6 +392,51 @@ router.delete(
     try {
       const profileId = String(req.params.id);
       const result = await deleteProtectedContact(req.user!.userId, profileId);
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+// Authenticated: upload/replace profile image
+router.post(
+  "/:id/image",
+  authenticate,
+  uploadProfileImage.single("image"),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.file) {
+        res.status(400).json({
+          success: false,
+          error: {
+            code: "INVALID_INPUT",
+            message: "No file uploaded (expected multipart field 'image')",
+          },
+        });
+        return;
+      }
+      const profileId = String(req.params.id);
+      const publicUrl = `/uploads/profile-images/${req.file.filename}`;
+      const updated = await updateProfileImage(
+        req.user!.userId,
+        profileId,
+        publicUrl,
+      );
+      res.json({ success: true, data: updated });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// Authenticated: remove profile image
+router.delete(
+  "/:id/image",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const result = await removeProfileImage(req.user!.userId, profileId);
       res.json({ success: true, data: result });
     } catch (err) {
       next(err);

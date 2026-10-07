@@ -129,9 +129,24 @@ export default function PublicProfilePage() {
   return (
     <div className="flex flex-1 flex-col px-4 py-12">
       <div className="max-w-3xl mx-auto w-full space-y-6">
-        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-8 bg-white dark:bg-zinc-900">
-          <h1 className="text-3xl font-semibold">{profile.displayName}</h1>
-          <p className="text-sm text-zinc-500 font-mono mt-1">/{profile.slug}</p>
+                <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-8 bg-white dark:bg-zinc-900">
+          <div className="flex items-start gap-6">
+            {profile.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={profile.imageUrl}
+                alt={profile.displayName}
+                className="w-24 h-24 rounded-full object-cover shrink-0"
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              <h1 className="text-3xl font-semibold">{profile.displayName}</h1>
+              <p className="text-sm text-zinc-500 font-mono mt-1">
+                /{profile.slug}
+              </p>
+            </div>
+          </div>
+
           {profile.bio && (
             <p className="mt-6 text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap">
               {profile.bio}

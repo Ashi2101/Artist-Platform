@@ -8,6 +8,7 @@ export interface Profile {
   displayName: string;
   slug: string;
   bio: string | null;
+  imageUrl: string | null;
   visibility: ProfileVisibility;
   status: string;
   createdAt: string;
@@ -251,6 +252,31 @@ export function upsertProtectedContact(
 export function deleteProtectedContact(token: string, profileId: string) {
   return apiRequest<{ ok: true }>(
     `/api/profile/${encodeURIComponent(profileId)}/contact`,
+    { method: "DELETE", token },
+  );
+}
+// ============== PROFILE IMAGE ==============
+
+export function uploadProfileImage(
+  token: string,
+  profileId: string,
+  file: File,
+) {
+  const form = new FormData();
+  form.append("image", file);
+  return apiRequest<{ id: string; imageUrl: string | null }>(
+    `/api/profile/${encodeURIComponent(profileId)}/image`,
+    {
+      method: "POST",
+      token,
+      body: form,
+    },
+  );
+}
+
+export function removeProfileImage(token: string, profileId: string) {
+  return apiRequest<{ id: string; imageUrl: null }>(
+    `/api/profile/${encodeURIComponent(profileId)}/image`,
     { method: "DELETE", token },
   );
 }

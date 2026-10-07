@@ -1,3 +1,4 @@
+import { deleteUploadedFile } from "../config/upload";
 import { prisma } from "../config/prisma";
 
 export class ProfileError extends Error {
@@ -34,6 +35,7 @@ const PUBLIC_PROFILE_SELECT = {
   displayName: true,
   slug: true,
   bio: true,
+  imageUrl: true,
   visibility: true,
   status: true,
   createdAt: true,
@@ -477,6 +479,7 @@ export async function getProfileDetailsBySlug(slug: string) {
       displayName: true,
       slug: true,
       bio: true,
+      imageUrl: true,
       visibility: true,
       status: true,
       createdAt: true,
@@ -792,4 +795,55 @@ export async function deleteProtectedContact(
   }
   await prisma.protectedContact.delete({ where: { id: existing.id } });
   return { ok: true as const };
+}
+// ============== PROFILE IMAGE ==============
+
+export async function updateProfileImage(
+  userId: string,
+  profileId: string,
+  newImageUrl: string,
+): Promise<{ id: string; imageUrl: string | null }> {
+  await assertOwnership(userId, profileId);
+
+  const current = await prisma.profile.findUnique({
+    where: { id: profileId },
+    select: { imageUrl: true },
+  });
+
+  const updated = await prisma.profile.update({
+    where: { id: profileId },
+    data: { imageUrl: newImageUrl },
+    select: { id: true, imageUrl: true },
+  });
+
+  // Delete old file from disk (best-effort)
+  if (current?.imageUrl && current.imageUrl !== newImageUrl) {
+    deleteUploadedFile(current.imageUrl);
+  }
+
+  return updated;
+}
+
+export async function removeProfileImage(
+  userId: string,
+  profileId: string,
+): Promise<{ id: string; imageUrl: null }> {
+  await assertOwnership(userId, profileId);
+
+  const current = await prisma.profile.findUnique({
+    where: { id: profileId },
+    select: { imageUrl: true },
+  });
+
+  const updated = await prisma.profile.update({
+    where: { id: profileId },
+    data: { imageUrl: null },
+    select: { id: true, imageUrl: true },
+  });
+
+  if (current?.imageUrl) {
+    deleteUploadedFile(current.imageUrl);
+  }
+
+  return { id: updated.id, imageUrl: null };
 }
