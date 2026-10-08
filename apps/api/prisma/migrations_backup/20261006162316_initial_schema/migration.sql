@@ -300,20 +300,18 @@ CREATE TABLE `BlogPost` (
 
 -- CreateTable
 CREATE TABLE `_CategoryToService` (
-    `A` VARCHAR(191) NOT NULL,
-    `B` VARCHAR(191) NOT NULL,
-
-    UNIQUE INDEX `_CategoryToService_AB_unique`(`A`, `B`),
-    INDEX `_CategoryToService_B_index`(`B`)
+  `A` VARCHAR(191) NOT NULL,
+  `B` VARCHAR(191) NOT NULL,
+  PRIMARY KEY (`A`, `B`),
+  INDEX `_CategoryToService_B_index`(`B`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
 CREATE TABLE `_CategoryToExpertise` (
-    `A` VARCHAR(191) NOT NULL,
-    `B` VARCHAR(191) NOT NULL,
-
-    UNIQUE INDEX `_CategoryToExpertise_AB_unique`(`A`, `B`),
-    INDEX `_CategoryToExpertise_B_index`(`B`)
+  `A` VARCHAR(191) NOT NULL,
+  `B` VARCHAR(191) NOT NULL,
+  PRIMARY KEY (`A`, `B`),
+  INDEX `_CategoryToExpertise_B_index`(`B`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- AddForeignKey
