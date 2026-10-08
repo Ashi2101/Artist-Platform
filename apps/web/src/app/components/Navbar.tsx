@@ -48,6 +48,12 @@ export function Navbar() {
               >
                 Credits
               </Link>
+              <Link
+                href="/saved"
+                className="px-3 py-2 text-sm font-medium rounded-lg hover:bg-accent transition-colors"
+              >
+                Saved
+              </Link>
               {user.role === "ADMIN" && (
                 <Link
                   href="/admin"

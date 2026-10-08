@@ -24,6 +24,7 @@ model User {
   blogPosts       BlogPost[] // blog posts written by this user
   reviewsWritten  Review[]   // reviews this user has written
   profileViews    ProfileView[] // profiles this user has viewed
+  savedProfiles   SavedProfile[] // profiles this user has saved
 }
 
 // Profile (profile owner / user)
@@ -53,6 +54,7 @@ model Profile {
   creditLedgers      CreditLedger[]
   reviews            Review[]
   views              ProfileView[] // profile views
+  savedBy            SavedProfile[] // users who saved this profile
 }
 
 // Category (master data)
@@ -377,4 +379,18 @@ model ProfileView {
   @@index([sessionId])
   @@index([profileId, viewerId])
   @@index([profileId, sessionId])
+}
+
+// Saved / bookmarked profiles (customer saves a profile for later)
+model SavedProfile {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  profileId String
+  savedAt   DateTime @default(now())
+
+  @@unique([userId, profileId])
+  @@index([userId])
+  @@index([profileId])
 }

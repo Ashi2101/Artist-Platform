@@ -6,6 +6,8 @@ import type { ProfileListItem } from "../lib/profile";
 import { Badge } from "./ui/badge";
 import { cn } from "../lib/utils";
 import { RatingBadge } from "./ui/star-rating";
+import { SaveButton } from "./save-button";
+import { useAuth } from "../contexts/AuthContext";
 
 interface ProfileCardProps {
   profile: ProfileListItem;
@@ -13,6 +15,7 @@ interface ProfileCardProps {
 }
 
 export function ProfileCard({ profile, className }: ProfileCardProps) {
+  const { token, user } = useAuth();
   const initials = profile.displayName
     .split(/\s+/)
     .filter(Boolean)
@@ -29,6 +32,15 @@ export function ProfileCard({ profile, className }: ProfileCardProps) {
         className,
       )}
     >
+      <div className="absolute top-3 right-3 z-10">
+        <SaveButton
+          profileId={profile.id}
+          profileOwnerUserId={profile.userId}
+          token={token}
+          currentUserId={user?.id ?? null}
+          variant="icon"
+        />
+      </div>
       <div className="flex items-start gap-4">
         <div className="relative shrink-0">
           {profile.imageUrl ? (

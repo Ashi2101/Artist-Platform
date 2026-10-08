@@ -7,13 +7,16 @@ import type { ProfileDetailsFull } from "../lib/profile";
 import { Badge } from "./ui/badge";
 import { RatingBadge } from "./ui/star-rating";
 import { Eye } from "lucide-react";
+import { SaveButton } from "./save-button";
 
 interface ProfileHeroProps {
   profile: ProfileDetailsFull;
   isOwnProfile: boolean;
+  token: string | null;
+  currentUserId: string | null;
 }
 
-export function ProfileHero({ profile, isOwnProfile }: ProfileHeroProps) {
+export function ProfileHero({ profile, isOwnProfile, token, currentUserId, }: ProfileHeroProps) {
   const [copied, setCopied] = useState(false);
 
   const initials = profile.displayName
@@ -119,6 +122,13 @@ export function ProfileHero({ profile, isOwnProfile }: ProfileHeroProps) {
 
           {/* Actions */}
           <div className="flex items-center gap-2 sm:pb-3 shrink-0">
+            <SaveButton
+              profileId={profile.id}
+              profileOwnerUserId={profile.userId}
+              token={token}
+              currentUserId={currentUserId}
+              variant="hero"
+            />
             <button
               onClick={handleCopy}
               className="h-10 px-3 rounded-lg border border-border bg-background text-sm font-medium hover:bg-accent transition-colors inline-flex items-center gap-2 active:scale-[0.98]"

@@ -47,6 +47,11 @@ import {
   uploadMediaDocument,
   deleteUploadedFile,
 } from "../config/upload";
+import {
+  saveProfile,
+  unsaveProfile,
+  isProfileSaved,
+} from "../services/saved.service";
 
 const router = Router();
 
@@ -656,5 +661,47 @@ router.delete(
     }
   },
 );
+// ============== SAVED PROFILES ==============
 
+router.post(
+  "/:id/save",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const result = await saveProfile(req.user!.userId, profileId);
+      res.status(201).json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.delete(
+  "/:id/save",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const result = await unsaveProfile(req.user!.userId, profileId);
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.get(
+  "/:id/save",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const result = await isProfileSaved(req.user!.userId, profileId);
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 export default router;

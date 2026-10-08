@@ -206,7 +206,12 @@ export default function PublicProfilePage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <ProfileHero profile={profile} isOwnProfile={isOwnProfile} />
+            <ProfileHero
+        profile={profile}
+        isOwnProfile={isOwnProfile}
+        token={token ?? null}
+        currentUserId={user?.id ?? null}
+      />
 
       <div className="max-w-5xl mx-auto w-full px-4 py-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

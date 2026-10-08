@@ -14,6 +14,7 @@ import adminRoutes from "./routes/admin.routes";
 import { errorHandler } from "./middleware/errorHandler";
 import { UPLOAD_PATHS } from "./config/upload";
 import { uploadErrorHandler } from "./middleware/uploadErrorHandler";
+import savedRoutes from "./routes/saved.routes";
 
 const app = express();
 
@@ -54,6 +55,7 @@ app.use("/api/subscription", subscriptionRoutes);
 app.use("/api/credit", creditRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/saved", savedRoutes);
 
 app.use(uploadErrorHandler);
 app.use(errorHandler);
