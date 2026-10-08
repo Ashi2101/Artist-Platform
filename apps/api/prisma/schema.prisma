@@ -35,7 +35,7 @@ model Profile {
   userId      String?  @unique // optional: allows profiles without registered users for now
   displayName String
   slug        String   @unique
-  bio         String?
+  bio         String?   @db.Text
   imageUrl    String?
   visibility  String   @default("public")
   status      String   @default("active")
