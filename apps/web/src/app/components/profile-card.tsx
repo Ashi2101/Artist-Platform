@@ -76,7 +76,13 @@ export function ProfileCard({ profile, className }: ProfileCardProps) {
 )}
         </div>
       </div>
-
+      {/* Views */}
+      {profile.viewCount > 0 && (
+        <div className="flex items-center gap-1 mt-3 text-xs text-muted-foreground">
+          <span className="inline-block w-1 h-1 rounded-full bg-muted-foreground" />
+          <span>Seen by {profile.viewCount} people</span>
+        </div>
+      )}
       {/* Locations */}
       {profile.locations && profile.locations.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-4">

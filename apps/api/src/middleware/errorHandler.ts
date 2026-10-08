@@ -10,7 +10,8 @@ import { PaymentError, PaymentErrorCodes } from "../services/payment.service";
 import { AdminError } from "../services/admin.service";
 import { MediaError, MediaErrorCodes } from "../services/media.service";
 import { LocationError } from "../services/location.service";
-import { ReviewError, ReviewErrorCodes } from "../services/review.service";
+import { ReviewError } from "../services/review.service";
+import { ViewError } from "../services/view.service";
 
 const STATUS_BY_CODE: Record<string, number> = {
   [AuthErrorCodes.INVALID_INPUT]: 400,
@@ -43,7 +44,8 @@ export function errorHandler(
     err instanceof AdminError ||
     err instanceof MediaError ||
     err instanceof LocationError ||
-    err instanceof ReviewError
+    err instanceof ReviewError ||
+    err instanceof ViewError
   ) {
     const status = STATUS_BY_CODE[err.code] ?? 400;
     res.status(status).json({

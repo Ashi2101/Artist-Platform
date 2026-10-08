@@ -24,6 +24,7 @@ export interface ProfileListItem extends Profile {
   locations: LocationItem[];
   ratingAverage: number | null;
   ratingCount: number;
+  viewCount: number;
 }
 
 export interface ProfileListResponse {
@@ -212,6 +213,7 @@ export interface ProfileDetailsFull extends ProfileDetails {
   reviews: ReviewItem[];
   ratingAverage: number | null;
   ratingCount: number;
+  viewCount: number;
   hasProtectedContact: boolean;
 }
 

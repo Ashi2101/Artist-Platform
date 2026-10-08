@@ -324,6 +324,9 @@ export async function listProfiles(options: ListProfilesOptions = {}) {
         reviews: {
           select: { rating: true },
         },
+        _count: {
+          select: { views: true },
+        },
       },
       orderBy: { createdAt: "desc" },
       take,
@@ -358,6 +361,7 @@ export async function listProfiles(options: ListProfilesOptions = {}) {
         locations: p.profileConnections.map((pc) => pc.location),
         ratingAverage,
         ratingCount: reviewCount,
+        viewCount: p._count.views,
       };
     }),
     total,
@@ -596,7 +600,7 @@ export async function getProfileDetailsBySlug(slug: string) {
         take: 20,
       },
       _count: {
-        select: { protectedContacts: true, reviews: true },
+        select: { protectedContacts: true, reviews: true, views: true },
       },
     },
   });
@@ -630,6 +634,7 @@ export async function getProfileDetailsBySlug(slug: string) {
     reviews,
     ratingAverage,
     ratingCount,
+    viewCount: _count.views,
     hasProtectedContact: _count.protectedContacts > 0,
   };
 }

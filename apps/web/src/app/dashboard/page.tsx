@@ -35,6 +35,7 @@ import { QuickAction } from "../components/quick-action";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Skeleton } from "../components/ui/skeleton";
+import { getMyViewStats, type ViewStats } from "../lib/view";
 
 function DashboardSkeleton() {
   return (
@@ -62,6 +63,7 @@ export default function DashboardPage() {
   const [unlocked, setUnlocked] = useState<UnlockedContact[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [viewStats, setViewStats] = useState<ViewStats | null>(null);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -86,17 +88,23 @@ export default function DashboardPage() {
         })
       : Promise.resolve(null);
 
+        const viewStatsPromise: Promise<ViewStats | null> = canOwnProfile
+      ? getMyViewStats(token).catch(() => null)
+      : Promise.resolve(null);
+
     Promise.all([
       profilePromise,
       getBalance(token),
       getMySubscriptions(token),
       getUnlocked(token),
+      viewStatsPromise,
     ])
-      .then(([p, b, s, u]) => {
+      .then(([p, b, s, u, vs]) => {
         setProfile(p);
         setBalance(b);
         setSubs(s.items);
         setUnlocked(u.items);
+        setViewStats(vs);
       })
       .catch((err) =>
         setError(err instanceof Error ? err.message : "Could not load data"),
@@ -204,15 +212,16 @@ export default function DashboardPage() {
                 href={profile ? `/profile/${profile.slug}` : "/profile/new"}
               />
               <StatCard
-                label="Completion"
-                value={`${profileCompletion}%`}
-                icon={Sparkles}
+                label="Profile views"
+                value={viewStats?.total ?? 0}
+                icon={Eye}
                 hint={
-                  profile
-                    ? "Name, bio, image"
-                    : "Create profile to start"
+                  viewStats && viewStats.last7Days > 0
+                    ? `${viewStats.last7Days} in last 7 days`
+                    : "Get seen by more people"
                 }
-                href={profile ? "/profile/edit" : "/profile/new"}
+                variant="gradient"
+                href={profile ? `/profile/${profile.slug}` : undefined}
               />
             </>
           ) : (

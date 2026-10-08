@@ -30,6 +30,7 @@ import { Lightbox } from "../../components/ui/lightbox";
 import { Skeleton } from "../../components/ui/skeleton";
 import { Badge } from "../../components/ui/badge";
 import { ReviewsSection } from "../../components/reviews-section";
+import { recordProfileView } from "../../lib/view";
 
 function SectionHeader({
   icon: Icon,
@@ -128,7 +129,14 @@ export default function PublicProfilePage() {
         /* ignore */
       });
   }, [token, profile]);
-
+    // Fire a view when the profile loads (deduped server-side)
+  useEffect(() => {
+    if (!profile) return;
+    // Fire and forget — errors ignored
+    recordProfileView(profile.id, token ?? null).catch(() => {
+      /* ignore */
+    });
+  }, [profile, token]);
   const handleUnlock = async () => {
     if (!token) {
       router.push("/login");

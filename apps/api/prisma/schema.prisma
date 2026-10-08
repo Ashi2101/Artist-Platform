@@ -23,6 +23,7 @@ model User {
   profileAccesses ProfileAccess[] // as viewer
   blogPosts       BlogPost[] // blog posts written by this user
   reviewsWritten  Review[]   // reviews this user has written
+  profileViews    ProfileView[] // profiles this user has viewed
 }
 
 // Profile (profile owner / user)
@@ -51,6 +52,7 @@ model Profile {
   protectedContacts  ProtectedContact[]
   creditLedgers      CreditLedger[]
   reviews            Review[]
+  views              ProfileView[] // profile views
 }
 
 // Category (master data)
@@ -358,4 +360,21 @@ generator client {
 
 datasource db {
   provider = "mysql"
+}
+
+// Profile view tracking
+model ProfileView {
+  id         String   @id @default(cuid())
+  profile    Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  profileId  String
+  viewer     User?    @relation(fields: [viewerId], references: [id], onDelete: SetNull)
+  viewerId   String?
+  sessionId  String?
+  viewedAt   DateTime @default(now())
+
+  @@index([profileId, viewedAt])
+  @@index([viewerId])
+  @@index([sessionId])
+  @@index([profileId, viewerId])
+  @@index([profileId, sessionId])
 }

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import type { ProfileDetailsFull } from "../lib/profile";
 import { Badge } from "./ui/badge";
 import { RatingBadge } from "./ui/star-rating";
+import { Eye } from "lucide-react";
 
 interface ProfileHeroProps {
   profile: ProfileDetailsFull;
@@ -87,15 +88,28 @@ export function ProfileHero({ profile, isOwnProfile }: ProfileHeroProps) {
             <p className="text-sm text-muted-foreground font-mono mt-1">
               /{profile.slug}
             </p>
+                      {(profile.ratingCount > 0 || profile.viewCount > 0) && (
+          <div className="mt-3 flex flex-wrap items-center gap-4">
             {profile.ratingCount > 0 && (
-  <div className="mt-3">
-    <RatingBadge
-      average={profile.ratingAverage}
-      count={profile.ratingCount}
-      size="md"
-    />
-  </div>
-)}
+              <RatingBadge
+                average={profile.ratingAverage}
+                count={profile.ratingCount}
+                size="md"
+              />
+            )}
+            {profile.viewCount > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Eye className="h-4 w-4" />
+                <span className="font-semibold text-foreground">
+                  {profile.viewCount}
+                </span>
+                <span>
+                  view{profile.viewCount === 1 ? "" : "s"}
+                </span>
+              </span>
+            )}
+          </div>
+        )}
             {isOwnProfile && (
               <Badge variant="gradient" className="mt-2">
                 Your profile

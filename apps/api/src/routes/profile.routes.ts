@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { authenticate, requireRole } from "../middleware/auth";
+import { optionalAuth } from "../middleware/optionalAuth";
 import {
   createProfile,
   getMyProfile,
@@ -36,6 +37,10 @@ import {
   listMedia,
   removeMedia,
 } from "../services/media.service";
+import {
+  recordProfileView,
+  getMyProfileViewStats,
+} from "../services/view.service";
 import {
   uploadProfileImage,
   uploadMediaImage,
@@ -79,6 +84,20 @@ router.get(
     try {
       const profile = await getMyProfile(req.user!.userId);
       res.json({ success: true, data: profile });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// Authenticated: my profile view stats
+router.get(
+  "/me/views",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const stats = await getMyProfileViewStats(req.user!.userId);
+      res.json({ success: true, data: stats });
     } catch (err) {
       next(err);
     }
@@ -133,7 +152,114 @@ router.post(
   },
 );
 
-// ==== Services ====
+// ============== REVIEWS ==============
+
+router.get(
+  "/:id/reviews",
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const skip = Number(req.query.skip) || 0;
+      const take = Number(req.query.take) || 20;
+      const result = await listProfileReviews(profileId, { skip, take });
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.get(
+  "/:id/reviews/me",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const review = await getMyReview(req.user!.userId, profileId);
+      res.json({ success: true, data: review });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.post(
+  "/:id/reviews",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const { rating, comment } = req.body ?? {};
+      const review = await createReview(req.user!.userId, profileId, {
+        rating,
+        comment,
+      });
+      res.status(201).json({ success: true, data: review });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.patch(
+  "/:id/reviews/:reviewId",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const reviewId = String(req.params.reviewId);
+      const { rating, comment } = req.body ?? {};
+      const review = await updateReview(req.user!.userId, reviewId, {
+        rating,
+        comment,
+      });
+      res.json({ success: true, data: review });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.delete(
+  "/:id/reviews/:reviewId",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const reviewId = String(req.params.reviewId);
+      const result = await deleteReview(
+        req.user!.userId,
+        req.user!.role,
+        reviewId,
+      );
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// ============== VIEWS ==============
+
+router.post(
+  "/:id/view",
+  optionalAuth,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const { sessionId } = req.body ?? {};
+      const result = await recordProfileView({
+        profileId,
+        viewerId: req.user?.userId ?? null,
+        sessionId: typeof sessionId === "string" ? sessionId : null,
+      });
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// ============== SERVICES ==============
+
 router.post(
   "/:id/services",
   authenticate,
@@ -179,7 +305,8 @@ router.delete(
   },
 );
 
-// ==== Expertise ====
+// ============== EXPERTISE ==============
+
 router.post(
   "/:id/expertise",
   authenticate,
@@ -225,7 +352,8 @@ router.delete(
   },
 );
 
-// ==== Locations ====
+// ============== LOCATIONS ==============
+
 router.get(
   "/:id/locations",
   async (req: Request, res: Response, next: NextFunction) => {
@@ -284,7 +412,8 @@ router.delete(
   },
 );
 
-// ==== Media ====
+// ============== MEDIA ==============
+
 router.post(
   "/:id/media/image",
   authenticate,
@@ -387,7 +516,8 @@ router.delete(
   },
 );
 
-// ==== Protected contact ====
+// ============== CONTACT ==============
+
 router.get(
   "/:id/contact",
   authenticate,
@@ -435,7 +565,8 @@ router.delete(
   },
 );
 
-// ==== Profile image ====
+// ============== PROFILE IMAGE ==============
+
 router.post(
   "/:id/image",
   authenticate,
@@ -525,88 +656,5 @@ router.delete(
     }
   },
 );
-// ============== REVIEWS ==============
 
-router.get(
-  "/:id/reviews",
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const profileId = String(req.params.id);
-      const skip = Number(req.query.skip) || 0;
-      const take = Number(req.query.take) || 20;
-      const result = await listProfileReviews(profileId, { skip, take });
-      res.json({ success: true, data: result });
-    } catch (err) {
-      next(err);
-    }
-  },
-);
-
-router.get(
-  "/:id/reviews/me",
-  authenticate,
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const profileId = String(req.params.id);
-      const review = await getMyReview(req.user!.userId, profileId);
-      res.json({ success: true, data: review });
-    } catch (err) {
-      next(err);
-    }
-  },
-);
-
-router.post(
-  "/:id/reviews",
-  authenticate,
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const profileId = String(req.params.id);
-      const { rating, comment } = req.body ?? {};
-      const review = await createReview(req.user!.userId, profileId, {
-        rating,
-        comment,
-      });
-      res.status(201).json({ success: true, data: review });
-    } catch (err) {
-      next(err);
-    }
-  },
-);
-
-router.patch(
-  "/:id/reviews/:reviewId",
-  authenticate,
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const reviewId = String(req.params.reviewId);
-      const { rating, comment } = req.body ?? {};
-      const review = await updateReview(req.user!.userId, reviewId, {
-        rating,
-        comment,
-      });
-      res.json({ success: true, data: review });
-    } catch (err) {
-      next(err);
-    }
-  },
-);
-
-router.delete(
-  "/:id/reviews/:reviewId",
-  authenticate,
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const reviewId = String(req.params.reviewId);
-      const result = await deleteReview(
-        req.user!.userId,
-        req.user!.role,
-        reviewId,
-      );
-      res.json({ success: true, data: result });
-    } catch (err) {
-      next(err);
-    }
-  },
-);
 export default router;
