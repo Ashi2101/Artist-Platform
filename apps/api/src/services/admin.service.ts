@@ -1,3 +1,4 @@
+import { createNotification } from "./notification.service";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../config/prisma";
 import { grantCredits } from "./credit.service";
@@ -175,7 +176,14 @@ export async function verifyPayment(adminId: string, paymentId: string) {
     `payment:${payment.id}`,
     `Credits from verified payment for ${payment.plan.name}`,
   );
-
+    void createNotification(payment.userId, {
+    type: "payment_verified",
+    title: "Payment verified ✓",
+    message: `Your payment for ${payment.plan.name} plan has been verified. ${payment.plan.credits} credits added.`,
+    link: `/credits`,
+  }).catch(() => {
+    /* best-effort */
+  });
   return result;
 }
 
@@ -202,7 +210,7 @@ export async function rejectPayment(
   const now = new Date();
   const trimmedReason = reason?.trim() || null;
 
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const updatedPayment = await tx.paymentSubmission.update({
       where: { id: payment.id },
       data: {
@@ -233,6 +241,19 @@ export async function rejectPayment(
 
     return updatedPayment;
   });
+
+  void createNotification(payment.userId, {
+    type: "payment_rejected",
+    title: "Payment rejected",
+    message: trimmedReason
+      ? `Your payment was rejected: ${trimmedReason}`
+      : "Your payment submission was rejected. Contact support if this was a mistake.",
+    link: `/pricing`,
+  }).catch(() => {
+    /* best-effort */
+  });
+
+  return result;
 }
 
 // ============== STATS ==============
@@ -703,6 +724,16 @@ export async function adjustUserCredits(
         createdAt: true,
       },
     });
+
+    void createNotification(userId, {
+      type: "credits",
+      title: `${amount} credits added`,
+      message: reason || "An admin added credits to your account.",
+      link: `/credits`,
+    }).catch(() => {
+      /* best-effort */
+    });
+
     return { entry, direction: "grant" as const };
   }
 
@@ -725,6 +756,16 @@ export async function adjustUserCredits(
       createdAt: true,
     },
   });
+
+  void createNotification(userId, {
+    type: "credits",
+    title: `${Math.abs(amount)} credits deducted`,
+    message: reason || "An admin deducted credits from your account.",
+    link: `/credits`,
+  }).catch(() => {
+    /* best-effort */
+  });
+
   return { entry, direction: "deduction" as const };
 }
 

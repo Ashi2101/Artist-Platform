@@ -1,3 +1,4 @@
+import { createNotification } from "./notification.service";
 import { prisma } from "../config/prisma";
 
 export class ReviewError extends Error {
@@ -102,10 +103,26 @@ export async function createReview(
     );
   }
 
-  return prisma.review.create({
+    const created = await prisma.review.create({
     data: { profileId, reviewerId: userId, rating, comment },
     select: REVIEW_SELECT,
   });
+
+  // Notify profile owner
+  if (profile.userId && profile.userId !== userId) {
+    void createNotification(profile.userId, {
+      type: "review",
+      title: `New ${rating}-star review`,
+      message: comment
+        ? comment.slice(0, 100)
+        : `Someone left a ${rating}-star rating on your profile.`,
+      link: `/profile/edit`,
+    }).catch(() => {
+      /* best-effort */
+    });
+  }
+
+  return created;
 }
 
 export async function updateReview(

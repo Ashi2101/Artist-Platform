@@ -25,6 +25,7 @@ model User {
   reviewsWritten  Review[]   // reviews this user has written
   profileViews    ProfileView[] // profiles this user has viewed
   savedProfiles   SavedProfile[] // profiles this user has saved
+  notifications   Notification[] // in-app notifications
 }
 
 // Profile (profile owner / user)
@@ -393,4 +394,20 @@ model SavedProfile {
   @@unique([userId, profileId])
   @@index([userId])
   @@index([profileId])
+}
+
+// In-app notifications
+model Notification {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  type      String   // payment_verified, payment_rejected, unlock, review, credits, system
+  title     String
+  message   String?
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
 }

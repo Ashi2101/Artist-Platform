@@ -1,4 +1,5 @@
 import { prisma } from "../config/prisma";
+import { createNotification } from "./notification.service";
 
 export class CreditError extends Error {
   code: string;
@@ -191,7 +192,17 @@ export async function unlockProfileContact(
   });
 
   const remainingBalance = await getCreditBalance(viewerId);
-
+    // Notify profile owner
+  if (profile.userId) {
+    void createNotification(profile.userId, {
+      type: "unlock",
+      title: "Someone unlocked your contact",
+      message: `A customer just unlocked your contact details on Jay Watch.`,
+      link: `/dashboard`,
+    }).catch(() => {
+      /* best-effort */
+    });
+  }
   return {
     accessId: result.accessId,
     creditTransactionId: result.debitId,
