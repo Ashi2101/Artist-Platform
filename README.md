@@ -1,4 +1,4 @@
-# Jay Watch
+# Artist Platfom
 
 ## Architecture
 

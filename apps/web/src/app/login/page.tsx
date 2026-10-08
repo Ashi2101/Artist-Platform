@@ -37,7 +37,7 @@ export default function LoginPage() {
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle="Sign in to your Jay Watch account."
+      subtitle="Sign in to your Artist Platform account."
       footerText="Don't have an account?"
       footerLinkText="Create one"
       footerLinkHref="/register"

@@ -129,7 +129,7 @@ export default function PublicProfilePage() {
         /* ignore */
       });
   }, [token, profile]);
-    // Fire a view when the profile loads (deduped server-side)
+  // Fire a view when the profile loads (deduped server-side)
   useEffect(() => {
     if (!profile) return;
     // Fire and forget — errors ignored
@@ -206,7 +206,7 @@ export default function PublicProfilePage() {
 
   return (
     <div className="flex flex-1 flex-col">
-            <ProfileHero
+      <ProfileHero
         profile={profile}
         isOwnProfile={isOwnProfile}
         token={token ?? null}

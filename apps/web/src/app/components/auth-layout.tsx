@@ -64,7 +64,7 @@ export function AuthLayout({
 
           <p className="text-muted-foreground mb-10 max-w-md text-pretty">
             Join hundreds of professionals who showcase their work, connect
-            with customers and grow their business on Jay Watch.
+            with customers and grow their business on Artist Platform.
           </p>
 
           <ul className="space-y-3">

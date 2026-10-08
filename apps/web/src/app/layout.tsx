@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Jay Watch — Find artists, experts and service providers",
+  title: "Artist Platform — Find artists, experts and service providers",
   description:
     "A premium directory platform to discover and connect with artists, experts and service providers near you.",
 };

@@ -40,7 +40,7 @@ export default function RegisterPage() {
   return (
     <AuthLayout
       title="Create your account"
-      subtitle="Join Jay Watch in under a minute."
+      subtitle="Join Artist Platform in under a minute."
       footerText="Already have an account?"
       footerLinkText="Sign in"
       footerLinkHref="/login"
@@ -139,11 +139,10 @@ export default function RegisterPage() {
                 key={opt.value}
                 type="button"
                 onClick={() => setRole(opt.value)}
-                className={`text-left rounded-lg border p-3 transition-all ${
-                  role === opt.value
+                className={`text-left rounded-lg border p-3 transition-all ${role === opt.value
                     ? "border-foreground bg-accent shadow-sm"
                     : "border-border hover:border-foreground/40"
-                }`}
+                  }`}
               >
                 <p className="font-medium text-sm">{opt.label}</p>
                 <p className="text-xs text-muted-foreground">{opt.desc}</p>

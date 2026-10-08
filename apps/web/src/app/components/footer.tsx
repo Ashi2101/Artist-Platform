@@ -11,7 +11,7 @@ export function Footer() {
               href="/"
               className="font-semibold text-lg tracking-tight inline-block mb-3"
             >
-              Jay Watch
+              Artist Platform
             </Link>
             <p className="text-sm text-muted-foreground max-w-xs">
               A premium directory to discover and connect with artists, experts
@@ -66,7 +66,7 @@ export function Footer() {
 
         <div className="border-t border-border mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Jay Watch. All rights reserved.
+            © {new Date().getFullYear()} Artist Platform. All rights reserved.
           </p>
           <p className="text-xs text-muted-foreground">
             Built with care.

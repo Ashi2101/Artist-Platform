@@ -140,7 +140,7 @@ export function ContactSidebar({
       {!isOwnProfile && (
         <p className="text-xs text-muted-foreground text-center px-4">
           Report inaccurate profiles to{" "}
-          <span className="text-foreground/70">support@jaywatch.local</span>
+          <span className="text-foreground/70">support@artistplatform.local</span>
         </p>
       )}
     </div>

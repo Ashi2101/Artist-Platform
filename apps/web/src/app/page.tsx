@@ -37,7 +37,7 @@ export default function Home() {
 
           {/* Subtitle */}
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 text-pretty animate-fade-in">
-            Jay Watch is a curated directory of artists, experts and service
+            Artist Platform is a curated directory of artists, experts and service
             providers. Browse rich profiles, unlock verified contacts and
             connect with confidence.
           </p>

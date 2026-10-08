@@ -67,7 +67,7 @@ export function Navbar() {
           href="/"
           className="font-semibold text-lg tracking-tight hover:opacity-80 transition-opacity shrink-0"
         >
-          Jay Watch
+          Artist Platform
         </Link>
 
         {/* Desktop nav */}
