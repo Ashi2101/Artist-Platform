@@ -68,6 +68,25 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
       typeof req.query.expertise === "string" ? req.query.expertise : undefined;
     const city = typeof req.query.city === "string" ? req.query.city : undefined;
 
+    const sortByRaw =
+      typeof req.query.sortBy === "string" ? req.query.sortBy : undefined;
+    const sortBy =
+      sortByRaw && ["recent", "views", "rating", "reviews"].includes(sortByRaw)
+        ? (sortByRaw as "recent" | "views" | "rating" | "reviews")
+        : undefined;
+
+    const minRatingRaw =
+      typeof req.query.minRating === "string"
+        ? Number(req.query.minRating)
+        : undefined;
+    const minRating =
+      minRatingRaw !== undefined &&
+        Number.isFinite(minRatingRaw) &&
+        minRatingRaw > 0 &&
+        minRatingRaw <= 5
+        ? minRatingRaw
+        : undefined;
+
     const result = await listProfiles({
       skip,
       take,
@@ -75,6 +94,8 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
       serviceSlug,
       expertiseSlug,
       city,
+      sortBy,
+      minRating,
     });
     res.json({ success: true, data: result });
   } catch (err) {

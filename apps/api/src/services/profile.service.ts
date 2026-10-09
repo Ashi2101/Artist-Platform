@@ -36,6 +36,8 @@ export interface ListProfilesOptions {
   serviceSlug?: string;
   expertiseSlug?: string;
   city?: string;
+  sortBy?: "recent" | "views" | "rating" | "reviews";
+  minRating?: number;
 }
 
 const PUBLIC_PROFILE_SELECT = {
@@ -261,6 +263,11 @@ export async function listProfiles(options: ListProfilesOptions = {}) {
   const take = Math.min(Math.max(options.take ?? 20, 1), 100);
   const skip = Math.max(options.skip ?? 0, 0);
   const q = options.q?.trim();
+  const sortBy = options.sortBy ?? "recent";
+  const minRating =
+    typeof options.minRating === "number" && options.minRating > 0
+      ? options.minRating
+      : null;
 
   const where: Record<string, unknown> = {
     visibility: "public",
@@ -292,78 +299,127 @@ export async function listProfiles(options: ListProfilesOptions = {}) {
     };
   }
 
-  const [items, total] = await Promise.all([
-    prisma.profile.findMany({
-      where,
-      select: {
-        id: true,
-        userId: true,
-        displayName: true,
-        slug: true,
-        bio: true,
-        imageUrl: true,
-        visibility: true,
-        status: true,
-        createdAt: true,
-        updatedAt: true,
-        services: {
-          select: {
-            service: { select: { id: true, name: true, slug: true } },
-          },
-        },
-        expertise: {
-          select: {
-            expertise: { select: { id: true, name: true, slug: true } },
-          },
-        },
-        profileConnections: {
-          select: {
-            location: { select: LOCATION_SELECT },
-          },
-        },
-        reviews: {
-          select: { rating: true },
-        },
-        _count: {
-          select: { views: true },
+  // When sorting by rating/reviews OR filtering by minRating, we must
+  // fetch candidates and post-process. Otherwise use Prisma native ordering.
+  const needsPostProcess =
+    sortBy === "rating" || sortBy === "reviews" || minRating !== null;
+  const MAX_FETCH = 500;
+
+  const orderBy = needsPostProcess
+    ? { createdAt: "desc" as const }
+    : sortBy === "views"
+      ? { views: { _count: "desc" as const } }
+      : { createdAt: "desc" as const };
+
+  const items = await prisma.profile.findMany({
+    where,
+    select: {
+      id: true,
+      userId: true,
+      displayName: true,
+      slug: true,
+      bio: true,
+      imageUrl: true,
+      visibility: true,
+      status: true,
+      createdAt: true,
+      updatedAt: true,
+      services: {
+        select: {
+          service: { select: { id: true, name: true, slug: true } },
         },
       },
-      orderBy: { createdAt: "desc" },
-      take,
+      expertise: {
+        select: {
+          expertise: { select: { id: true, name: true, slug: true } },
+        },
+      },
+      profileConnections: {
+        select: { location: { select: LOCATION_SELECT } },
+      },
+      reviews: { select: { rating: true } },
+      _count: { select: { views: true } },
+    },
+    orderBy,
+    take: needsPostProcess ? MAX_FETCH : take,
+    skip: needsPostProcess ? 0 : skip,
+  });
+
+  let mapped = items.map((p) => {
+    const reviewCount = p.reviews.length;
+    const ratingAverage =
+      reviewCount > 0
+        ? Math.round(
+            (p.reviews.reduce((acc, r) => acc + r.rating, 0) / reviewCount) * 10,
+          ) / 10
+        : null;
+
+    return {
+      id: p.id,
+      userId: p.userId,
+      displayName: p.displayName,
+      slug: p.slug,
+      bio: p.bio,
+      imageUrl: p.imageUrl,
+      visibility: p.visibility,
+      status: p.status,
+      createdAt: p.createdAt,
+      updatedAt: p.updatedAt,
+      services: p.services.map((sp) => sp.service),
+      expertise: p.expertise.map((ep) => ep.expertise),
+      locations: p.profileConnections.map((pc) => pc.location),
+      ratingAverage,
+      ratingCount: reviewCount,
+      viewCount: p._count.views,
+    };
+  });
+
+  if (needsPostProcess) {
+    // Filter by min rating
+    if (minRating !== null) {
+      mapped = mapped.filter(
+        (p) => p.ratingAverage !== null && p.ratingAverage >= minRating,
+      );
+    }
+
+    // Sort
+    mapped.sort((a, b) => {
+      if (sortBy === "rating") {
+        const aR = a.ratingAverage ?? 0;
+        const bR = b.ratingAverage ?? 0;
+        if (bR !== aR) return bR - aR;
+        if (b.ratingCount !== a.ratingCount)
+          return b.ratingCount - a.ratingCount;
+        return b.viewCount - a.viewCount;
+      }
+      if (sortBy === "reviews") {
+        if (b.ratingCount !== a.ratingCount)
+          return b.ratingCount - a.ratingCount;
+        const aR = a.ratingAverage ?? 0;
+        const bR = b.ratingAverage ?? 0;
+        return bR - aR;
+      }
+      // Fallback
+      return (
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+    });
+
+    const totalFiltered = mapped.length;
+    mapped = mapped.slice(skip, skip + take);
+
+    return {
+      items: mapped,
+      total: totalFiltered,
       skip,
-    }),
-    prisma.profile.count({ where }),
-  ]);
+      take,
+    };
+  }
+
+  const total = await prisma.profile.count({ where });
 
   return {
-    items: items.map((p) => {
-      const reviewCount = p.reviews.length;
-      const ratingAverage =
-        reviewCount > 0
-          ? Math.round(
-              (p.reviews.reduce((acc, r) => acc + r.rating, 0) / reviewCount) * 10,
-            ) / 10
-          : null;
-
-      return {
-        id: p.id,
-        userId: p.userId,
-        displayName: p.displayName,
-        slug: p.slug,
-        bio: p.bio,
-        imageUrl: p.imageUrl,
-        visibility: p.visibility,
-        status: p.status,
-        createdAt: p.createdAt,
-        updatedAt: p.updatedAt,
-        services: p.services.map((sp) => sp.service),
-        expertise: p.expertise.map((ep) => ep.expertise),
-        locations: p.profileConnections.map((pc) => pc.location),
-        ratingAverage,
-        ratingCount: reviewCount,
-        viewCount: p._count.views,
-      };
-    }),
+    items: mapped,
     total,
     skip,
     take,

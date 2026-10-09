@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { MapPin, Search, X } from "lucide-react";
-import { listProfiles, type ProfileListItem } from "../lib/profile";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { ArrowUpDown, MapPin, Search, Star, X } from "lucide-react";
+import {
+  listProfiles,
+  type ProfileListItem,
+  type ProfileSortBy,
+} from "../lib/profile";
 import {
   listServices,
   listExpertise,
@@ -14,8 +19,27 @@ import { ProfileCard } from "../components/profile-card";
 import { ProfileCardSkeleton } from "../components/ui/skeleton";
 import { Input } from "../components/ui/input";
 import { Badge } from "../components/ui/badge";
+import { cn } from "../lib/utils";
+
+const SORT_OPTIONS: { value: ProfileSortBy; label: string }[] = [
+  { value: "recent", label: "Newest first" },
+  { value: "views", label: "Most viewed" },
+  { value: "rating", label: "Highest rated" },
+  { value: "reviews", label: "Most reviewed" },
+];
+
+const RATING_FILTERS: { value: number; label: string }[] = [
+  { value: 0, label: "Any rating" },
+  { value: 3, label: "3+ stars" },
+  { value: 4, label: "4+ stars" },
+  { value: 4.5, label: "4.5+ stars" },
+];
 
 export default function ProfilesDirectoryPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const [profiles, setProfiles] = useState<ProfileListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -25,10 +49,20 @@ export default function ProfilesDirectoryPage() {
   const [expertise, setExpertise] = useState<MasterItem[]>([]);
   const [locations, setLocations] = useState<LocationItem[]>([]);
 
-  const [q, setQ] = useState("");
-  const [serviceSlug, setServiceSlug] = useState("");
-  const [expertiseSlug, setExpertiseSlug] = useState("");
-  const [city, setCity] = useState("");
+  // Read filters from URL
+  const q = searchParams.get("q") ?? "";
+  const serviceSlug = searchParams.get("service") ?? "";
+  const expertiseSlug = searchParams.get("expertise") ?? "";
+  const city = searchParams.get("city") ?? "";
+  const sortBy = (searchParams.get("sortBy") ?? "recent") as ProfileSortBy;
+  const minRating = Number(searchParams.get("minRating") ?? "0") || 0;
+
+  // Local input state for search box (URL updates on debounce)
+  const [searchInput, setSearchInput] = useState(q);
+
+  useEffect(() => {
+    setSearchInput(q);
+  }, [q]);
 
   useEffect(() => {
     Promise.all([listServices(), listExpertise(), listLocations()])
@@ -42,6 +76,30 @@ export default function ProfilesDirectoryPage() {
       });
   }, []);
 
+  const updateParam = useCallback(
+    (key: string, value: string | null) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (value === null || value === "") {
+        params.delete(key);
+      } else {
+        params.set(key, value);
+      }
+      const qs = params.toString();
+      router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+    },
+    [searchParams, pathname, router],
+  );
+
+  // Debounced search input → URL
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (searchInput !== q) {
+        updateParam("q", searchInput || null);
+      }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput, q, updateParam]);
+
   const fetchProfiles = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -52,6 +110,8 @@ export default function ProfilesDirectoryPage() {
         service: serviceSlug || undefined,
         expertise: expertiseSlug || undefined,
         city: city || undefined,
+        sortBy,
+        minRating: minRating > 0 ? minRating : undefined,
       });
       setProfiles(res.items);
       setTotal(res.total);
@@ -60,35 +120,38 @@ export default function ProfilesDirectoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [q, serviceSlug, expertiseSlug, city]);
+  }, [q, serviceSlug, expertiseSlug, city, sortBy, minRating]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchProfiles();
-    }, 300);
-    return () => clearTimeout(timer);
+    fetchProfiles();
   }, [fetchProfiles]);
 
   const clearFilters = () => {
-    setQ("");
-    setServiceSlug("");
-    setExpertiseSlug("");
-    setCity("");
+    router.replace(pathname, { scroll: false });
+    setSearchInput("");
   };
 
-  const clearSearch = () => setQ("");
-  const clearService = () => setServiceSlug("");
-  const clearExpertise = () => setExpertiseSlug("");
-  const clearCity = () => setCity("");
+  const clearSearch = () => {
+    setSearchInput("");
+    updateParam("q", null);
+  };
+  const clearService = () => updateParam("service", null);
+  const clearExpertise = () => updateParam("expertise", null);
+  const clearCity = () => updateParam("city", null);
+  const clearMinRating = () => updateParam("minRating", null);
 
-  const hasFilters = !!(q || serviceSlug || expertiseSlug || city);
+  const hasFilters =
+    !!q || !!serviceSlug || !!expertiseSlug || !!city || minRating > 0 || sortBy !== "recent";
 
   const serviceLabel = services.find((s) => s.slug === serviceSlug)?.name;
   const expertiseLabel = expertise.find((e) => e.slug === expertiseSlug)?.name;
   const cityLabel = city || undefined;
+  const ratingLabel = RATING_FILTERS.find((r) => r.value === minRating)?.label;
+  const sortLabel = SORT_OPTIONS.find((s) => s.value === sortBy)?.label;
 
   return (
     <div className="flex flex-1 flex-col">
+      {/* Header */}
       <section className="relative overflow-hidden border-b border-border">
         <div className="absolute inset-0 -z-10">
           <div className="absolute top-[-60%] left-[10%] w-[500px] h-[500px] rounded-full bg-gradient-to-br from-[var(--gradient-1)] to-[var(--gradient-2)] opacity-10 blur-[120px]" />
@@ -103,18 +166,20 @@ export default function ProfilesDirectoryPage() {
             Discover artists, experts and service providers.
           </p>
 
-          <div className="rounded-xl border border-border bg-card/70 glass p-4 shadow-sm">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* Search + Filters */}
+          <div className="rounded-xl border border-border bg-card/70 glass p-4 shadow-sm space-y-3">
+            {/* Row 1: Search + sort */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
                   type="text"
                   placeholder="Search name or bio…"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
                   className="pl-10 pr-9 h-11"
                 />
-                {q && (
+                {searchInput && (
                   <button
                     onClick={clearSearch}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
@@ -125,9 +190,27 @@ export default function ProfilesDirectoryPage() {
                 )}
               </div>
 
+              <div className="relative">
+                <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => updateParam("sortBy", e.target.value === "recent" ? null : e.target.value)}
+                  className="w-full h-11 rounded-lg border border-input bg-background pl-10 pr-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring appearance-none"
+                >
+                  {SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Row 2: Dropdowns */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
               <select
                 value={serviceSlug}
-                onChange={(e) => setServiceSlug(e.target.value)}
+                onChange={(e) => updateParam("service", e.target.value || null)}
                 className="h-11 rounded-lg border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">All services</option>
@@ -140,7 +223,7 @@ export default function ProfilesDirectoryPage() {
 
               <select
                 value={expertiseSlug}
-                onChange={(e) => setExpertiseSlug(e.target.value)}
+                onChange={(e) => updateParam("expertise", e.target.value || null)}
                 className="h-11 rounded-lg border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">All expertise</option>
@@ -153,7 +236,7 @@ export default function ProfilesDirectoryPage() {
 
               <select
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
+                onChange={(e) => updateParam("city", e.target.value || null)}
                 className="h-11 rounded-lg border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">All cities</option>
@@ -163,9 +246,22 @@ export default function ProfilesDirectoryPage() {
                   </option>
                 ))}
               </select>
+
+              <select
+                value={minRating}
+                onChange={(e) => updateParam("minRating", e.target.value === "0" ? null : e.target.value)}
+                className="h-11 rounded-lg border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {RATING_FILTERS.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-border">
+            {/* Active filters + count */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm text-muted-foreground">
                   {loading
@@ -224,6 +320,25 @@ export default function ProfilesDirectoryPage() {
                     </button>
                   </Badge>
                 )}
+                {minRating > 0 && ratingLabel && (
+                  <Badge variant="secondary" className="gap-1 pr-1">
+                    <Star className="h-3 w-3" />
+                    {ratingLabel}
+                    <button
+                      onClick={clearMinRating}
+                      className="ml-0.5 hover:text-destructive transition-colors"
+                      aria-label="Remove rating filter"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                )}
+                {sortBy !== "recent" && sortLabel && (
+                  <Badge variant="outline" className="gap-1">
+                    <ArrowUpDown className="h-3 w-3" />
+                    {sortLabel}
+                  </Badge>
+                )}
               </div>
 
               {hasFilters && (
@@ -239,6 +354,7 @@ export default function ProfilesDirectoryPage() {
         </div>
       </section>
 
+      {/* Results */}
       <section className="max-w-5xl mx-auto w-full px-4 py-10">
         {error && (
           <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive mb-6">
@@ -259,9 +375,7 @@ export default function ProfilesDirectoryPage() {
             </div>
             <h3 className="text-lg font-semibold mb-1">No profiles found</h3>
             <p className="text-sm text-muted-foreground mb-6 max-w-sm mx-auto">
-              {hasFilters
-                ? "Try adjusting your search or filters to see more results."
-                : "No profiles have been published yet. Check back soon."}
+              Try adjusting your search or filters to see more results.
             </p>
             {hasFilters && (
               <button

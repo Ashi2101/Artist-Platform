@@ -74,6 +74,8 @@ export function updateProfile(
   });
 }
 
+export type ProfileSortBy = "recent" | "views" | "rating" | "reviews";
+
 export interface ListProfilesParams {
   skip?: number;
   take?: number;
@@ -81,6 +83,8 @@ export interface ListProfilesParams {
   service?: string;
   expertise?: string;
   city?: string;
+  sortBy?: ProfileSortBy;
+  minRating?: number;
 }
 
 export function listProfiles(params: ListProfilesParams = {}) {
@@ -91,6 +95,9 @@ export function listProfiles(params: ListProfilesParams = {}) {
   if (params.service) qs.set("service", params.service);
   if (params.expertise) qs.set("expertise", params.expertise);
   if (params.city) qs.set("city", params.city);
+  if (params.sortBy) qs.set("sortBy", params.sortBy);
+  if (params.minRating !== undefined && params.minRating > 0)
+    qs.set("minRating", String(params.minRating));
   const q = qs.toString();
   return apiRequest<ProfileListResponse>(`/api/profile${q ? `?${q}` : ""}`);
 }
@@ -201,9 +208,9 @@ export interface ChildItem {
   createdAt: string;
 }
 
-export interface AwardItem extends ChildItem {}
-export interface AchievementItem extends ChildItem {}
-export interface ProjectItem extends ChildItem {}
+export interface AwardItem extends ChildItem { }
+export interface AchievementItem extends ChildItem { }
+export interface ProjectItem extends ChildItem { }
 
 export interface ProfileDetailsFull extends ProfileDetails {
   awards: AwardItem[];
