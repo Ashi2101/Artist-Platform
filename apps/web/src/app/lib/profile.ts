@@ -352,3 +352,11 @@ export function removeProfileImage(token: string, profileId: string) {
     { method: "DELETE", token },
   );
 }
+
+// ============== SIMILAR PROFILES ==============
+
+export function getSimilarProfiles(profileId: string, limit = 6) {
+  return apiRequest<{ items: ProfileListItem[] }>(
+    `/api/profile/${encodeURIComponent(profileId)}/similar?limit=${limit}`,
+  );
+}

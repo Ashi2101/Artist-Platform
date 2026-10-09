@@ -948,3 +948,161 @@ export async function removeProfileImage(
 
   return { id: updated.id, imageUrl: null };
 }
+
+// ============== SIMILAR PROFILES ==============
+
+export async function getSimilarProfiles(profileId: string, limit = 6) {
+  const profile = await prisma.profile.findUnique({
+    where: { id: profileId },
+    select: {
+      id: true,
+      services: { select: { serviceId: true } },
+      expertise: { select: { expertiseId: true } },
+    },
+  });
+
+  if (!profile) {
+    throw new ProfileError(ProfileErrorCodes.NOT_FOUND, "Profile not found");
+  }
+
+  const serviceIds = profile.services.map((s) => s.serviceId);
+  const expertiseIds = profile.expertise.map((e) => e.expertiseId);
+
+  if (serviceIds.length === 0 && expertiseIds.length === 0) {
+    return prisma.profile.findMany({
+      where: {
+        id: { not: profileId },
+        visibility: "public",
+        status: "active",
+      },
+      select: PUBLIC_PROFILE_SELECT,
+      orderBy: { createdAt: "desc" },
+      take: limit,
+    });
+  }
+
+  const candidates = await prisma.profile.findMany({
+    where: {
+      id: { not: profileId },
+      visibility: "public",
+      status: "active",
+      OR: [
+        { services: { some: { serviceId: { in: serviceIds } } } },
+        { expertise: { some: { expertiseId: { in: expertiseIds } } } },
+      ],
+    },
+    select: {
+      id: true,
+      createdAt: true,
+      services: { select: { serviceId: true } },
+      expertise: { select: { expertiseId: true } },
+      reviews: { select: { rating: true } },
+      _count: { select: { views: true } },
+    },
+    take: 200,
+  });
+
+  if (candidates.length === 0) {
+    return [];
+  }
+
+  const scored = candidates.map((c) => {
+    const sharedServices = c.services.filter((s) =>
+      serviceIds.includes(s.serviceId),
+    ).length;
+    const sharedExpertise = c.expertise.filter((e) =>
+      expertiseIds.includes(e.expertiseId),
+    ).length;
+    const score = sharedServices + sharedExpertise * 1.5;
+
+    const reviewCount = c.reviews.length;
+    const avgRating =
+      reviewCount > 0
+        ? c.reviews.reduce((acc, r) => acc + r.rating, 0) / reviewCount
+        : 0;
+
+    return {
+      id: c.id,
+      score,
+      avgRating,
+      viewCount: c._count.views,
+      createdAt: c.createdAt.getTime(),
+    };
+  });
+
+  // Multi-level sort: score → avg rating → views → recency
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (b.avgRating !== a.avgRating) return b.avgRating - a.avgRating;
+    if (b.viewCount !== a.viewCount) return b.viewCount - a.viewCount;
+    return b.createdAt - a.createdAt;
+  });
+
+  const topIds = scored.slice(0, limit).map((s) => s.id);
+
+  const items = await prisma.profile.findMany({
+    where: { id: { in: topIds } },
+    select: {
+      id: true,
+      userId: true,
+      displayName: true,
+      slug: true,
+      bio: true,
+      imageUrl: true,
+      visibility: true,
+      status: true,
+      createdAt: true,
+      updatedAt: true,
+      services: {
+        select: {
+          service: { select: { id: true, name: true, slug: true } },
+        },
+      },
+      expertise: {
+        select: {
+          expertise: { select: { id: true, name: true, slug: true } },
+        },
+      },
+      profileConnections: {
+        select: { location: { select: LOCATION_SELECT } },
+      },
+      reviews: { select: { rating: true } },
+      _count: { select: { views: true } },
+    },
+  });
+
+  const itemsMap = new Map(items.map((i) => [i.id, i]));
+  const ordered = topIds
+    .map((id) => itemsMap.get(id))
+    .filter((p): p is NonNullable<typeof p> => p !== undefined);
+
+  return ordered.map((p) => {
+    const reviewCount = p.reviews.length;
+    const ratingAverage =
+      reviewCount > 0
+        ? Math.round(
+            (p.reviews.reduce((acc, r) => acc + r.rating, 0) / reviewCount) *
+              10,
+          ) / 10
+        : null;
+
+    return {
+      id: p.id,
+      userId: p.userId,
+      displayName: p.displayName,
+      slug: p.slug,
+      bio: p.bio,
+      imageUrl: p.imageUrl,
+      visibility: p.visibility,
+      status: p.status,
+      createdAt: p.createdAt,
+      updatedAt: p.updatedAt,
+      services: p.services.map((sp) => sp.service),
+      expertise: p.expertise.map((ep) => ep.expertise),
+      locations: p.profileConnections.map((pc) => pc.location),
+      ratingAverage,
+      ratingCount: reviewCount,
+      viewCount: p._count.views,
+    };
+  });
+}

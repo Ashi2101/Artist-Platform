@@ -1,5 +1,6 @@
 "use client";
 
+import { SimilarProfiles } from "../../components/similar-profiles";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -451,6 +452,8 @@ export default function PublicProfilePage() {
                   </p>
                 </div>
               )}
+                          {/* Similar Profiles */}
+            <SimilarProfiles profileId={profile.id} />
           </div>
 
           <aside className="lg:col-span-1">

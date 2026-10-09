@@ -19,6 +19,7 @@ import {
   deleteProtectedContact,
   updateProfileImage,
   removeProfileImage,
+  getSimilarProfiles,
 } from "../services/profile.service";
 import {
   createReview,
@@ -236,6 +237,22 @@ router.delete(
         reviewId,
       );
       res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// ============== SIMILAR PROFILES ==============
+
+router.get(
+  "/:id/similar",
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const profileId = String(req.params.id);
+      const limit = Math.min(Math.max(Number(req.query.limit) || 6, 1), 12);
+      const items = await getSimilarProfiles(profileId, limit);
+      res.json({ success: true, data: { items } });
     } catch (err) {
       next(err);
     }
