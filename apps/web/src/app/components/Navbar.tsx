@@ -47,18 +47,21 @@ export function Navbar() {
 
   const NAV_LINKS = user
     ? [
-      { href: "/profiles", label: "Browse" },
-      { href: "/pricing", label: "Pricing" },
-      { href: "/credits", label: "Credits" },
-      { href: "/saved", label: "Saved" },
-      ...(user.role === "ADMIN"
-        ? [{ href: "/admin", label: "Admin", destructive: true }]
-        : []),
-    ]
+        { href: "/profiles", label: "Browse" },
+        { href: "/pricing", label: "Pricing" },
+        { href: "/credits", label: "Credits" },
+        { href: "/saved", label: "Saved" },
+        ...(user.role === "PROFILE_OWNER" || user.role === "ADMIN"
+          ? [{ href: "/analytics", label: "Analytics" }]
+          : []),
+        ...(user.role === "ADMIN"
+          ? [{ href: "/admin", label: "Admin", destructive: true }]
+          : []),
+      ]
     : [
-      { href: "/profiles", label: "Browse" },
-      { href: "/pricing", label: "Pricing" },
-    ];
+        { href: "/profiles", label: "Browse" },
+        { href: "/pricing", label: "Pricing" },
+      ];
 
   return (
     <nav className="border-b border-border glass sticky top-0 z-40">
@@ -82,7 +85,9 @@ export function Navbar() {
                   href={link.href}
                   className={cn(
                     "px-3 py-2 text-sm font-medium rounded-lg hover:bg-accent transition-colors",
-                    "destructive" in link && link.destructive && "text-destructive hover:bg-destructive/10",
+                    "destructive" in link &&
+                      link.destructive &&
+                      "text-destructive hover:bg-destructive/10",
                   )}
                 >
                   {link.label}
@@ -143,7 +148,7 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile: theme toggle + hamburger */}
+        {/* Mobile: bell + theme + hamburger */}
         <div className="flex md:hidden items-center gap-1">
           <NotificationBell />
           <ThemeToggle />
@@ -190,7 +195,9 @@ export function Navbar() {
                     onClick={() => navigate(link.href)}
                     className={cn(
                       "w-full text-left px-3 py-3 text-sm font-medium rounded-lg hover:bg-accent transition-colors",
-                      "destructive" in link && link.destructive && "text-destructive hover:bg-destructive/10",
+                      "destructive" in link &&
+                        link.destructive &&
+                        "text-destructive hover:bg-destructive/10",
                     )}
                   >
                     {link.label}

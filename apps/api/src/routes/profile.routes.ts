@@ -53,6 +53,7 @@ import {
   unsaveProfile,
   isProfileSaved,
 } from "../services/saved.service";
+import { getProfileAnalytics } from "../services/analytics.service";
 
 const router = Router();
 
@@ -125,6 +126,20 @@ router.get(
     try {
       const stats = await getMyProfileViewStats(req.user!.userId);
       res.json({ success: true, data: stats });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// Authenticated: full analytics for profile owner
+router.get(
+  "/me/analytics",
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await getProfileAnalytics(req.user!.userId);
+      res.json({ success: true, data });
     } catch (err) {
       next(err);
     }

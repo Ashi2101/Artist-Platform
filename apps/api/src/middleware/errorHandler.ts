@@ -14,6 +14,7 @@ import { ReviewError } from "../services/review.service";
 import { ViewError } from "../services/view.service";
 import { SavedError } from "../services/saved.service";
 import { NotificationError } from "../services/notification.service";
+import { AnalyticsError } from "../services/analytics.service";
 
 const STATUS_BY_CODE: Record<string, number> = {
   [AuthErrorCodes.INVALID_INPUT]: 400,
@@ -49,7 +50,8 @@ export function errorHandler(
     err instanceof ReviewError ||
     err instanceof ViewError ||
     err instanceof SavedError ||
-    err instanceof NotificationError 
+    err instanceof NotificationError ||
+    err instanceof AnalyticsError 
   ) {
     const status = STATUS_BY_CODE[err.code] ?? 400;
     res.status(status).json({
